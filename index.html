@@ -280,6 +280,8 @@ class LocalApi {
     if (blob){ photo = 'p-' + newId(); this.db.photos[photo] = await blobToDataUrl(await resizeImage(blob, 640, .7)); }
     let c = this.db.completions.find(x => x.task_id === taskId && x.child_id === me.id && x.for_date === date);
     if (c && c.status !== 'rejected') throw new Error('Вже надіслано');
+    if (task.once_per_week && this.db.completions.some(x => x.task_id === taskId && x.child_id === me.id && x.for_date !== date
+        && weekStart(x.for_date) === weekStart(date) && ['pending','approved'].includes(x.status))) throw new Error('Цю задачу вже зроблено цього тижня');
     if (c){ Object.assign(c, {status:'pending', photo_path:photo, note, points:task.points, created_at:new Date().toISOString()}); }
     else { c = {id:newId(), family_id:'f1', task_id:taskId, child_id:me.id, for_date:date, photo_path:photo, note, status:'pending', points:task.points, created_at:new Date().toISOString()}; this.db.completions.push(c); }
     this.save_(); return c.id;
@@ -370,7 +372,7 @@ class SupabaseApi {
       const up = await this.sb.storage.from('photos').upload(example, await resizeImage(t.example_file), {contentType:'image/jpeg'});
       if (up.error) throw up.error;
     }
-    const row = {title:t.title, emoji:t.emoji, points:t.points, days:t.days, requires_photo:t.requires_photo, child_id:t.child_id || null,
+    const row = {title:t.title, emoji:t.emoji, points:t.points, days:t.days, requires_photo:t.requires_photo, once_per_week:!!t.once_per_week, child_id:t.child_id || null,
                  requirements:t.requirements || [], example_photo_path:example};
     const r = t.id ? await this.sb.from('tasks').update(row).eq('id', t.id)
                    : await this.sb.from('tasks').insert({...row, family_id:this.familyId});
@@ -428,6 +430,17 @@ function todayTasks(cid){
   return S.d.tasks.filter(t => (t.days || []).includes(wd) && (!t.child_id || t.child_id === cid));
 }
 const completionFor = (tid, cid, date) => S.d.completions.find(c => c.task_id === tid && c.child_id === cid && c.for_date === date);
+// понеділок тижня для дати 'YYYY-MM-DD'
+function weekStart(date){ const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayStr(d); }
+// для задач «раз на тиждень» зараховується виконання в будь-який день цього тижня
+function compFor(t, cid, date){
+  const own = completionFor(t.id, cid, date);
+  if (!t.once_per_week || (own && own.status !== 'rejected')) return own;
+  const ws = weekStart(date);
+  const other = S.d.completions.find(c => c.task_id === t.id && c.child_id === cid && c.for_date !== date
+    && weekStart(c.for_date) === ws && ['pending','approved'].includes(c.status));
+  return other || own;
+}
 const daysLabel = days => { const d = days || []; if (d.length === 7) return 'щодня';
   if (d.length === 5 && [1,2,3,4,5].every(x => d.includes(x))) return 'у будні';
   if (d.length === 2 && d.includes(6) && d.includes(0)) return 'у вихідні';
@@ -479,8 +492,8 @@ function render(){
 /* ---------- Дитина: сьогодні ---------- */
 function viewToday(){
   const cid = me().id, today = dayStr(), list = todayTasks(cid);
-  const done = list.filter(t => completionFor(t.id, cid, today)?.status === 'approved').length;
-  const sent = list.filter(t => ['approved','pending'].includes(completionFor(t.id, cid, today)?.status)).length;
+  const done = list.filter(t => compFor(t, cid, today)?.status === 'approved').length;
+  const sent = list.filter(t => ['approved','pending'].includes(compFor(t, cid, today)?.status)).length;
   const bal = balance(cid);
   const dateLbl = new Date().toLocaleDateString('uk-UA', {weekday:'long', day:'numeric', month:'long'});
   return `
@@ -492,19 +505,20 @@ function viewToday(){
       <div class="sub" style="margin-top:6px;font-size:13px">Сьогодні зроблено ${sent} з ${list.length}${done < sent ? ` · ${sent - done} чекає перевірки` : ''}</div>` : ''}
     </div>
     <h2 style="text-transform:capitalize">${esc(dateLbl)}</h2>
-    ${list.length ? list.map(t => taskCardChild(t, completionFor(t.id, cid, today))).join('')
+    ${list.length ? list.map(t => taskCardChild(t, compFor(t, cid, today))).join('')
       : `<div class="card empty"><div class="big">🌈</div>На сьогодні задач немає. Відпочивай!</div>`}`;
 }
 function taskCardChild(t, c){
   let right;
-  if (!c) right = `<button class="btn gold sm" data-a="do-task" data-v="${t.id}">${t.requires_photo ? '📷 ' : ''}Зроблено</button>`;
+  if (c && c.for_date !== dayStr() && c.status !== 'rejected') right = `<span class="chip ok">✅ Цього тижня</span>`;
+  else if (!c) right = `<button class="btn gold sm" data-a="do-task" data-v="${t.id}">${t.requires_photo ? '📷 ' : ''}Зроблено</button>`;
   else if (c.status === 'pending') right = `<span class="chip pending">⏳ Перевіряють</span>`;
   else if (c.status === 'approved') right = `<span class="chip ok">✅ +${c.points}</span>`;
   else right = `<button class="btn red sm" data-a="do-task" data-v="${t.id}">↩️ Переробити</button>`;
   const nReq = (t.requirements || []).length;
   return `<div class="card"><div class="task">
     <div class="em">${esc(t.emoji || '⭐')}</div>
-    <div class="t"><b>${esc(t.title)}</b><span><span class="pts">+${t.points}</span> ${nush(t.points)}${t.requires_photo ? ' · 📷 з фото' : ''}</span>
+    <div class="t"><b>${esc(t.title)}</b><span><span class="pts">+${t.points}</span> ${nush(t.points)}${t.requires_photo ? ' · 📷 з фото' : ''}${t.once_per_week ? ' · 1 раз за тиждень' : ''}</span>
       ${nReq || t.example_photo_path ? `<br><button class="info-link" data-a="task-info" data-v="${t.id}">📋 Як зробити добре${nReq ? ` (${nReq})` : ''}${t.example_photo_path ? ' · 🖼️ приклад' : ''}</button>` : ''}</div>
     ${right}</div>
     ${c?.status === 'rejected' ? `<div class="hint">Батьки попросили переробити 🙏</div>` : ''}
@@ -589,7 +603,7 @@ function viewKids(){
   const today = dayStr();
   return kids().map(k => {
     const bal = balance(k.id), list = todayTasks(k.id);
-    const sent = list.filter(t => ['approved','pending'].includes(completionFor(t.id, k.id, today)?.status)).length;
+    const sent = list.filter(t => ['approved','pending'].includes(compFor(t, k.id, today)?.status)).length;
     return `
     <div class="balance" style="margin-top:14px">
       <div class="lbl">${esc(k.emoji)} ${esc(k.display_name)}</div>
@@ -611,7 +625,7 @@ function viewTasks(){
     <button class="btn gold block" data-a="task-new" style="margin-bottom:12px">＋ Нова задача</button>
     ${ts.length ? ts.map(t => `<div class="card" data-a="task-edit" data-v="${t.id}" style="cursor:pointer"><div class="task">
       <div class="em">${esc(t.emoji || '⭐')}</div>
-      <div class="t"><b>${esc(t.title)}</b><span>${daysLabel(t.days)}${t.requires_photo ? ' · 📷' : ''}${(t.requirements || []).length ? ` · 📋 ${t.requirements.length}` : ''}${t.example_photo_path ? ' · 🖼️' : ''}${t.child_id ? ' · ' + esc(member(t.child_id)?.display_name || '') : ''}</span></div>
+      <div class="t"><b>${esc(t.title)}</b><span>${daysLabel(t.days)}${t.once_per_week ? ' (1 раз)' : ''}${t.requires_photo ? ' · 📷' : ''}${(t.requirements || []).length ? ` · 📋 ${t.requirements.length}` : ''}${t.example_photo_path ? ' · 🖼️' : ''}${t.child_id ? ' · ' + esc(member(t.child_id)?.display_name || '') : ''}</span></div>
       <div class="pts">+${t.points}</div></div></div>`).join('')
       : `<div class="card empty"><div class="big">📝</div>Створіть першу задачу</div>`}`;
 }
@@ -807,6 +821,7 @@ function modalTask(taskId){
     <label class="f">Дні</label><div class="days" id="days">${DAYS.map(([v, l]) => `<button type="button" data-d="${v}" class="${t.days.includes(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${ks.length > 1 ? `<label class="f">Для кого</label><select class="in" id="child"><option value="">Для всіх дітей</option>${ks.map(k => `<option value="${k.id}" ${t.child_id === k.id ? 'selected' : ''}>${esc(k.display_name)}</option>`).join('')}</select>` : ''}
     <label class="switch"><input type="checkbox" id="photo" ${t.requires_photo ? 'checked' : ''}> 📷 Потрібне фото-підтвердження</label>
+    <label class="switch"><input type="checkbox" id="weekly" ${t.once_per_week ? 'checked' : ''}> 🗓️ Один раз на тиждень (у будь-який з вибраних днів)</label>
     <div class="row" style="margin-top:18px">${taskId ? `<button class="btn red" id="del">Видалити</button>` : `<button class="btn ghost" data-close>Скасувати</button>`}
     <button class="btn gold" id="save">Зберегти</button></div>`, m => {
     const drawReqs = () => { m.querySelector('#reqs').innerHTML = t.requirements.map((r, i) =>
@@ -834,7 +849,7 @@ function modalTask(taskId){
       t.days = t.days.includes(v) ? t.days.filter(x => x !== v) : [...t.days, v]; b.classList.toggle('on'); };
     m.querySelector('#save').onclick = async e => {
       t.title = m.querySelector('#title').value.trim(); t.emoji = m.querySelector('#emoji').value.trim() || '⭐';
-      t.requires_photo = m.querySelector('#photo').checked; t.child_id = m.querySelector('#child')?.value || null;
+      t.requires_photo = m.querySelector('#photo').checked; t.once_per_week = m.querySelector('#weekly').checked; t.child_id = m.querySelector('#child')?.value || null;
       const pendingReq = m.querySelector('#req-in').value.trim(); if (pendingReq) t.requirements.push(pendingReq);
       if (!t.title) return toast('Вкажіть назву'); if (!t.days.length) return toast('Виберіть хоча б один день');
       e.target.disabled = true;
