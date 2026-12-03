@@ -183,12 +183,8 @@ input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--gold)}
 .fx-conf{position:absolute;left:50%;top:50%;font-size:22px;animation:conf 1.4s ease-out forwards}
 @keyframes conf{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1.1)}}
 /* аватар */
+.ava .acc{position:absolute;font-style:normal;line-height:1;transform:translate(-50%,-50%);pointer-events:none}
 .ava{display:inline-grid;place-items:center;border-radius:50%;position:relative;vertical-align:middle;flex:none;line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
-.ava .acc{position:absolute;font-style:normal;font-size:.55em;line-height:1}
-.ava .acc.top{top:-.32em;left:50%;transform:translateX(-50%) rotate(-8deg)}
-.ava .acc.face{top:44%;left:50%;transform:translate(-50%,-50%);font-size:.52em}
-.ava .acc.corner{top:-.12em;right:-.18em}
-.ava .acc.side{bottom:-.05em;right:-.2em}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .pick button{border:2px solid transparent;background:var(--bg);border-radius:14px;width:48px;height:48px;font-size:26px;cursor:pointer;display:grid;place-items:center;padding:0}
 .pick button.on{border-color:var(--gold-d);background:#FFF1C9}
@@ -305,14 +301,24 @@ const CAT_SVG = `<svg viewBox="0 0 140 112" aria-hidden="true">
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // ---------- аватари ----------
 const AV_BASES = ['👧','🧒','👦','👩','👨','🐱','🐐','🦄','🦊','🐰','🐼','🐻','🐨','🐯','🦁','🐶','🐹','🐸','🦖','🐙','🦋','🧚','🧜‍♀️','🐧'];
-const AV_ACC = {'':'none','👑':'top','🎀':'top','🎩':'top','🧢':'top','🌸':'top','🎧':'top','🕶️':'face','👓':'face','⭐':'corner','💖':'corner','🌈':'corner','✨':'corner','🍓':'side','🎈':'side','🪄':'side'};
+// прикраса: [x%, y%, розмір частка від аватара, група (одна на групу)]
+const AV_ACC = {
+  '👑':[50,15,.36,'head'], '🎩':[50,11,.38,'head'], '🧢':[50,15,.38,'head'], '🎧':[50,46,.62,'head'],
+  '🕶️':[50,49,.36,'eyes'], '👓':[50,49,.36,'eyes'],
+  '🎀':[73,22,.26,'bow'], '🌸':[27,22,.24,'flower'],
+  '⭐':[89,32,.24,'star'], '💖':[11,38,.24,'heart'], '✨':[91,58,.22,'spark'], '🌈':[18,86,.28,'rainbow'],
+  '🍓':[64,92,.22,'berry'], '🎈':[86,82,.26,'balloon'], '🪄':[10,64,.26,'wand']
+};
+const AV_MAX_ACC = 4;
 const AV_BG = ['#FFE08A','#FFC2D1','#C9E7FF','#CDEFC4','#E3D4FF','#FFD6A5','#B8F2E6','#FFFFFF'];
+function avAccs(a){ const v = a && (a.accs || (a.acc ? [a.acc] : [])); return (Array.isArray(v) ? v : []).filter(x => AV_ACC[x]).slice(0, AV_MAX_ACC); }
 function avatarHTML(m, size = 28){
   const a = m && m.avatar;
   if (!a || !AV_BASES.includes(a.base)) return `<span class="ava" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .8)}px;box-shadow:none">${esc(m?.emoji || '🙂')}</span>`;
   const bg = AV_BG.includes(a.bg) ? a.bg : AV_BG[0];
-  const pos = AV_ACC[a.acc];
-  return `<span class="ava" style="width:${size}px;height:${size}px;background:${bg};font-size:${Math.round(size * .62)}px">${a.base}${a.acc && pos && pos !== 'none' ? `<i class="acc ${pos}">${a.acc}</i>` : ''}</span>`;
+  const acc = avAccs(a).map(x => { const [px, py, k] = AV_ACC[x];
+    return `<i class="acc" style="left:${px}%;top:${py}%;font-size:${Math.max(8, Math.round(size * k))}px">${x}</i>`; }).join('');
+  return `<span class="ava" style="width:${size}px;height:${size}px;background:${bg};font-size:${Math.round(size * .6)}px">${a.base}${acc}</span>`;
 }
 function fxLayer(){ let l = document.getElementById('fx'); if (!l){ l = document.createElement('div'); l.id = 'fx'; document.body.appendChild(l); } return l; }
 
@@ -1198,7 +1204,7 @@ function modalAdjust(childId, sign){
 
 function modalAvatar(){
   const cur = me(), a = {base: cur.avatar?.base || (AV_BASES.includes(cur.emoji) ? cur.emoji : AV_BASES[0]),
-    acc: cur.avatar?.acc || '', bg: cur.avatar?.bg || AV_BG[0]};
+    accs: avAccs(cur.avatar), bg: cur.avatar?.bg || AV_BG[0]};
   let name = cur.display_name;
   const grid = (key, items, cls = '') => `<div class="pick ${cls}" data-k="${key}">${items.map(v => cls === 'colors'
     ? `<button type="button" data-v="${v}" style="background:${v}" aria-label="колір"></button>`
@@ -1208,23 +1214,33 @@ function modalAvatar(){
     <div style="display:flex;justify-content:center;margin:6px 0 4px" id="pv"></div>
     <label class="f">Ім’я</label><input class="in" id="nm" maxlength="30" value="${esc(name)}">
     <label class="f">Хто я</label>${grid('base', AV_BASES)}
-    <label class="f">Прикраса</label>${grid('acc', Object.keys(AV_ACC))}
+    <label class="f">Прикраси <span class="hint" style="display:inline">— до ${AV_MAX_ACC}, натисни ще раз, щоб зняти</span></label>${grid('accs', ['', ...Object.keys(AV_ACC)])}
     <label class="f">Колір фону</label>${grid('bg', AV_BG, 'colors')}
     <div class="row" style="margin-top:12px"><button class="btn ghost" id="rnd">🎲 Випадковий</button></div>
     <div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Скасувати</button><button class="btn gold" id="save">Зберегти</button></div>`, m => {
     const draw = () => {
       m.querySelector('#pv').innerHTML = avatarHTML({avatar: a}, 120);
-      m.querySelectorAll('.pick').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === a[g.dataset.k])));
+      m.querySelectorAll('.pick').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on',
+        g.dataset.k === 'accs' ? (b.dataset.v ? a.accs.includes(b.dataset.v) : !a.accs.length) : b.dataset.v === a[g.dataset.k])));
     };
-    m.querySelectorAll('.pick').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; a[g.dataset.k] = b.dataset.v; draw(); });
-    m.querySelector('#rnd').onclick = () => { a.base = pick(AV_BASES); a.acc = pick(Object.keys(AV_ACC)); a.bg = pick(AV_BG); draw(); };
+    m.querySelectorAll('.pick').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v;
+      if (g.dataset.k !== 'accs') a[g.dataset.k] = v;
+      else if (!v) a.accs = [];
+      else if (a.accs.includes(v)) a.accs = a.accs.filter(x => x !== v);
+      else { const grp = AV_ACC[v][3]; a.accs = a.accs.filter(x => AV_ACC[x][3] !== grp);
+        if (a.accs.length >= AV_MAX_ACC) { toast(`Можна до ${AV_MAX_ACC} прикрас`); return; } a.accs.push(v); }
+      draw(); });
+    m.querySelector('#rnd').onclick = () => { a.base = pick(AV_BASES); a.bg = pick(AV_BG); a.accs = [];
+      const keys = Object.keys(AV_ACC).sort(() => Math.random() - .5);
+      for (const k of keys) { if (a.accs.length >= 1 + Math.floor(Math.random() * 3)) break; if (!a.accs.some(x => AV_ACC[x][3] === AV_ACC[k][3])) a.accs.push(k); }
+      draw(); };
     draw();
     m.querySelector('#save').onclick = async e => {
       name = m.querySelector('#nm').value.trim();
       if (!name) return toast('Вкажи ім’я');
       e.target.disabled = true;
       try {
-        await act(() => api.updateProfile({display_name: name, emoji: a.base, avatar: {...a}}), 'Аватар збережено ✨');
+        await act(() => api.updateProfile({display_name: name, emoji: a.base, avatar: {base: a.base, bg: a.bg, accs: [...a.accs]}}), 'Аватар збережено ✨');
         S.s = await api.session(); closeModal(); render();
       } catch { e.target.disabled = false; }
     };
