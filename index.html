@@ -183,13 +183,20 @@ input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--gold)}
 .fx-conf{position:absolute;left:50%;top:50%;font-size:22px;animation:conf 1.4s ease-out forwards}
 @keyframes conf{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1.1)}}
 /* аватар */
-.ava .acc{position:absolute;font-style:normal;line-height:1;transform:translate(-50%,-50%);pointer-events:none}
 .ava{display:inline-grid;place-items:center;border-radius:50%;position:relative;vertical-align:middle;flex:none;line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .pick button{border:2px solid transparent;background:var(--bg);border-radius:14px;width:48px;height:48px;font-size:26px;cursor:pointer;display:grid;place-items:center;padding:0}
 .pick button.on{border-color:var(--gold-d);background:#FFF1C9}
 .pick.colors button{border-radius:50%;width:40px;height:40px;border:2px solid var(--line)}
 #pv{position:sticky;top:-18px;background:var(--card);z-index:3;padding:8px 0}
+img.ava{border-radius:50%;display:inline-block;vertical-align:middle;flex:none;background:#fff}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.strip button{flex:none;border:3px solid transparent;background:var(--bg);border-radius:16px;padding:2px;cursor:pointer;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;min-height:62px;justify-content:center}
+.strip button img{display:block;border-radius:12px}
+.strip button span{font-size:12px;font-weight:800;color:var(--muted)}
+.strip button.on{border-color:var(--gold-d);background:#FFF1C9}
+.strip.colors button.sw{min-width:40px;min-height:40px;width:40px;height:40px;border-radius:50%;border:2px solid var(--line)}
+.strip.colors button.sw.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--gold-d)}
 .pick.colors button.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--gold-d)}
 /* подарунок */
 .gift-card{background:linear-gradient(135deg,#FFE3EC,#FFF1C9);border:2px dashed #FF8FA8}
@@ -299,26 +306,46 @@ const CAT_SVG = `<svg viewBox="0 0 140 112" aria-hidden="true">
   <path d="M86 57h-12M86 61l-11 3M126 57h12M126 61l11 3" stroke="#7A5A3A" stroke-width="1.4" stroke-linecap="round"/>
 </svg>`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
-// ---------- аватари ----------
-const AV_BASES = ['👧','🧒','👦','👩','👨','🐱','🐐','🦄','🦊','🐰','🐼','🐻','🐨','🐯','🦁','🐶','🐹','🐸','🦖','🐙','🦋','🧚','🧜‍♀️','🐧'];
-// прикраса: [x%, y%, розмір частка від аватара, група (одна на групу)]
-const AV_ACC = {
-  '👑':[50,15,.36,'head'], '🎩':[50,11,.38,'head'], '🧢':[50,15,.38,'head'], '🎧':[50,46,.62,'head'],
-  '🕶️':[50,49,.36,'eyes'], '👓':[50,49,.36,'eyes'],
-  '🎀':[73,22,.26,'bow'], '🌸':[27,22,.24,'flower'],
-  '⭐':[89,32,.24,'star'], '💖':[11,38,.24,'heart'], '✨':[91,58,.22,'spark'], '🌈':[18,86,.28,'rainbow'],
-  '🍓':[64,92,.22,'berry'], '🎈':[86,82,.26,'balloon'], '🪄':[10,64,.26,'wand']
-};
-const AV_MAX_ACC = 4;
-const AV_BG = ['#FFE08A','#FFC2D1','#C9E7FF','#CDEFC4','#E3D4FF','#FFD6A5','#B8F2E6','#FFFFFF'];
-function avAccs(a){ const v = a && (a.accs || (a.acc ? [a.acc] : [])); return (Array.isArray(v) ? v : []).filter(x => AV_ACC[x]).slice(0, AV_MAX_ACC); }
+// ---------- аватари (DiceBear: окремий файл avatars.js, довантажується) ----------
+const AV_STYLES = [
+  {id:'adventurer', name:'Пригодник', parts:['hair','hairColor','skinColor','eyes','eyebrows','mouth','glasses','earrings','features']},
+  {id:'pixelArt',   name:'Піксель',   parts:['hair','hairColor','skinColor','eyes','eyesColor','mouth','clothing','clothingColor','hat','hatColor','glasses','glassesColor','accessories','accessoriesColor']},
+  {id:'bigSmile',   name:'Усмішка',   parts:['hair','hairColor','skinColor','eyes','mouth','accessories']},
+  {id:'avataaars',  name:'Мультяшка', parts:['top','hairColor','hatColor','skinColor','eyes','eyebrows','mouth','clothing','clothesColor','clothingGraphic','accessories','accessoriesColor']},
+  {id:'bottts',     name:'Робот',     parts:['baseColor','face','eyes','mouth','top','sides','texture']},
+];
+const AV_LABEL = {hair:'Зачіска', hairColor:'Колір волосся', skinColor:'Шкіра', eyes:'Очі', eyebrows:'Брови', mouth:'Рот',
+  glasses:'Окуляри', glassesColor:'Колір окулярів', earrings:'Сережки', features:'Рум’янець і веснянки', eyesColor:'Колір очей',
+  clothing:'Одяг', clothingColor:'Колір одягу', clothesColor:'Колір одягу', clothingGraphic:'Малюнок на одязі', hat:'Шапка',
+  hatColor:'Колір шапки', accessories:'Аксесуари', accessoriesColor:'Колір аксесуарів', top:'Зачіска або шапка',
+  baseColor:'Колір робота', face:'Голова', sides:'Вушка', texture:'Візерунок'};
+const AV_BG = ['ffe08a','ffc2d1','c9e7ff','cdefc4','e3d4ff','ffd6a5','b8f2e6','ffffff'];
+const AV_FIXED = {avataaars: {facialHairProbability: 0}, pixelArt: {beardProbability: 0}, adventurer: {}, bigSmile: {}, bottts: {}};  // без вусів і бород
+const AV_EXCLUDE = {features: ['mustache']};
+let AVLIB = null, avLoading = null; const AVCACHE = new Map();
+function loadAvatars(){
+  if (AVLIB) return Promise.resolve(AVLIB);
+  if (!avLoading) avLoading = import('./avatars.js').then(m => { AVLIB = m; if (S.s && !modalRoot.innerHTML) render(); return m; })
+    .catch(e => { console.warn('avatars', e); avLoading = null; });
+  return avLoading;
+}
+function avStyle(id){ return AVLIB && AVLIB[id] && AV_STYLES.some(x => x.id === id) ? AVLIB[id] : null; }
+function avUri(a){
+  const key = JSON.stringify(a); if (AVCACHE.has(key)) return AVCACHE.get(key);
+  const st = avStyle(a.style); if (!st) return null;
+  let uri = null;
+  try { uri = AVLIB.createAvatar(st, {seed: 'nushyky', ...(AV_FIXED[a.style] || {}), ...(a.o || {}), backgroundColor: [AV_BG.includes(a.bg) ? a.bg : AV_BG[0]], radius: 50}).toDataUri(); }
+  catch (e) { console.warn('avatar', e); }
+  if (AVCACHE.size > 600) AVCACHE.clear();
+  AVCACHE.set(key, uri); return uri;
+}
 function avatarHTML(m, size = 28){
   const a = m && m.avatar;
-  if (!a || !AV_BASES.includes(a.base)) return `<span class="ava" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .8)}px;box-shadow:none">${esc(m?.emoji || '🙂')}</span>`;
-  const bg = AV_BG.includes(a.bg) ? a.bg : AV_BG[0];
-  const acc = avAccs(a).map(x => { const [px, py, k] = AV_ACC[x];
-    return `<i class="acc" style="left:${px}%;top:${py}%;font-size:${Math.max(8, Math.round(size * k))}px">${x}</i>`; }).join('');
-  return `<span class="ava" style="width:${size}px;height:${size}px;background:${bg};font-size:${Math.round(size * .6)}px">${a.base}${acc}</span>`;
+  if (a && a.style) {
+    if (AVLIB) { const u = avUri(a); if (u) return `<img class="ava" src="${u}" width="${size}" height="${size}" alt="">`; }
+    else loadAvatars();
+  }
+  return `<span class="ava" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .8)}px;box-shadow:none">${esc(m?.emoji || '🙂')}</span>`;
 }
 function fxLayer(){ let l = document.getElementById('fx'); if (!l){ l = document.createElement('div'); l.id = 'fx'; document.body.appendChild(l); } return l; }
 
@@ -1202,45 +1229,75 @@ function modalAdjust(childId, sign){
   });
 }
 
-function modalAvatar(){
-  const cur = me(), a = {base: cur.avatar?.base || (AV_BASES.includes(cur.emoji) ? cur.emoji : AV_BASES[0]),
-    accs: avAccs(cur.avatar), bg: cur.avatar?.bg || AV_BG[0]};
-  let name = cur.display_name;
-  const grid = (key, items, cls = '') => `<div class="pick ${cls}" data-k="${key}">${items.map(v => cls === 'colors'
-    ? `<button type="button" data-v="${v}" style="background:${v}" aria-label="колір"></button>`
-    : `<button type="button" data-v="${esc(v)}">${v || '🚫'}</button>`).join('')}</div>`;
+function avPartInfo(styleId, part){
+  const props = avStyle(styleId).schema.properties, p = props[part]; if (!p) return null;
+  if (p.items && p.items.enum) return {kind: 'enum', values: p.items.enum.filter(v => !(AV_EXCLUDE[part] || []).includes(v)), prob: !!props[part + 'Probability']};
+  if (Array.isArray(p.default)) return {kind: 'color', values: p.default};
+  return null;
+}
+function avRandom(styleId, keepBg){
+  const st = AV_STYLES.find(x => x.id === styleId), o = {};
+  for (const part of st.parts) {
+    const info = avPartInfo(styleId, part); if (!info) continue;
+    o[part] = [pick(info.values)];
+    if (info.prob) o[part + 'Probability'] = (part === 'hair' || part === 'top') ? 100 : (Math.random() < .35 ? 100 : 0);
+  }
+  return {style: styleId, o, bg: keepBg || pick(AV_BG.filter(c => c !== 'ffffff'))};
+}
+async function modalAvatar(){
+  openModal(`<h2>🎨 Мій аватар</h2><div class="empty"><span class="spin">⏳</span> Завантажую конструктор…</div>`);
+  const lib = await loadAvatars();
+  if (!lib) { closeModal(); return toast('Не вдалося завантажити аватари. Перевір інтернет.'); }
+  const cur = me();
+  let a = cur.avatar && cur.avatar.style && avStyle(cur.avatar.style) ? JSON.parse(JSON.stringify(cur.avatar)) : avRandom('adventurer');
+  a.o = a.o || {};
   openModal(`
     <h2>🎨 Мій аватар</h2>
-    <div style="display:flex;justify-content:center;margin:6px 0 4px" id="pv"></div>
-    <label class="f">Ім’я</label><input class="in" id="nm" maxlength="30" value="${esc(name)}">
-    <label class="f">Хто я</label>${grid('base', AV_BASES)}
-    <label class="f">Прикраси <span class="hint" style="display:inline">— до ${AV_MAX_ACC}, натисни ще раз, щоб зняти</span></label>${grid('accs', ['', ...Object.keys(AV_ACC)])}
-    <label class="f">Колір фону</label>${grid('bg', AV_BG, 'colors')}
-    <div class="row" style="margin-top:12px"><button class="btn ghost" id="rnd">🎲 Випадковий</button></div>
-    <div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Скасувати</button><button class="btn gold" id="save">Зберегти</button></div>`, m => {
+    <div id="pv" style="display:flex;justify-content:center"></div>
+    <label class="f">Ім’я</label><input class="in" id="nm" maxlength="30" value="${esc(cur.display_name)}">
+    <label class="f">Стиль</label><div class="strip" id="styles"></div>
+    <button class="btn ghost block" id="rnd" style="margin-top:10px">🎲 Випадковий</button>
+    <div id="parts"></div>
+    <label class="f">Фон</label><div class="pick colors" id="bgs">${AV_BG.map(c => `<button type="button" data-v="${c}" style="background:#${c}" aria-label="фон"></button>`).join('')}</div>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Скасувати</button><button class="btn gold" id="save">Зберегти</button></div>
+    <div class="hint" style="text-align:center;margin-top:10px">Малюнки: DiceBear (стилі Lisa Wischofsky, Ashley Seo, Pablo Stanley)</div>`, m => {
+    const variant = patch => avUri({...a, o: {...a.o, ...patch}});
     const draw = () => {
-      m.querySelector('#pv').innerHTML = avatarHTML({avatar: a}, 120);
-      m.querySelectorAll('.pick').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on',
-        g.dataset.k === 'accs' ? (b.dataset.v ? a.accs.includes(b.dataset.v) : !a.accs.length) : b.dataset.v === a[g.dataset.k])));
+      m.querySelector('#pv').innerHTML = `<img class="ava" src="${avUri(a)}" width="140" height="140" alt="">`;
+      m.querySelector('#styles').innerHTML = AV_STYLES.map(st => {
+        const demo = a.style === st.id ? a : avRandom(st.id, a.bg);
+        return `<button type="button" data-style="${st.id}" class="${a.style === st.id ? 'on' : ''}"><img src="${avUri(demo)}" width="52" height="52" alt=""><span>${st.name}</span></button>`;
+      }).join('');
+      const st = AV_STYLES.find(x => x.id === a.style);
+      m.querySelector('#parts').innerHTML = st.parts.map(part => {
+        const info = avPartInfo(a.style, part); if (!info) return '';
+        const cur = (a.o[part] || [])[0], off = info.prob && a.o[part + 'Probability'] === 0;
+        const items = info.kind === 'color'
+          ? info.values.map(v => `<button type="button" class="sw ${v === cur ? 'on' : ''}" data-part="${part}" data-v="${v}" style="background:#${v}"></button>`).join('')
+          : (info.prob ? `<button type="button" class="${off ? 'on' : ''}" data-part="${part}" data-v=""><span style="font-size:24px">🚫</span></button>` : '') +
+            info.values.map(v => `<button type="button" class="${!off && v === cur ? 'on' : ''}" data-part="${part}" data-v="${v}"><img loading="lazy" src="${variant({[part]: [v], ...(info.prob ? {[part + 'Probability']: 100} : {})})}" width="56" height="56" alt=""></button>`).join('');
+        return `<label class="f">${AV_LABEL[part] || part}</label><div class="strip ${info.kind === 'color' ? 'colors' : ''}">${items}</div>`;
+      }).join('');
+      m.querySelectorAll('#bgs button').forEach(b => b.classList.toggle('on', b.dataset.v === a.bg));
     };
-    m.querySelectorAll('.pick').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v;
-      if (g.dataset.k !== 'accs') a[g.dataset.k] = v;
-      else if (!v) a.accs = [];
-      else if (a.accs.includes(v)) a.accs = a.accs.filter(x => x !== v);
-      else { const grp = AV_ACC[v][3]; a.accs = a.accs.filter(x => AV_ACC[x][3] !== grp);
-        if (a.accs.length >= AV_MAX_ACC) { toast(`Можна до ${AV_MAX_ACC} прикрас`); return; } a.accs.push(v); }
-      draw(); });
-    m.querySelector('#rnd').onclick = () => { a.base = pick(AV_BASES); a.bg = pick(AV_BG); a.accs = [];
-      const keys = Object.keys(AV_ACC).sort(() => Math.random() - .5);
-      for (const k of keys) { if (a.accs.length >= 1 + Math.floor(Math.random() * 3)) break; if (!a.accs.some(x => AV_ACC[x][3] === AV_ACC[k][3])) a.accs.push(k); }
-      draw(); };
+    m.querySelector('#styles').onclick = e => { const b = e.target.closest('[data-style]'); if (!b || b.dataset.style === a.style) return; a = avRandom(b.dataset.style, a.bg); draw(); };
+    m.querySelector('#parts').onclick = e => {
+      const b = e.target.closest('[data-part]'); if (!b) return;
+      const part = b.dataset.part, info = avPartInfo(a.style, part), v = b.dataset.v;
+      if (!v) a.o[part + 'Probability'] = 0;
+      else { a.o[part] = [v]; if (info.prob) a.o[part + 'Probability'] = 100; }
+      const strip = b.parentElement, sl = strip.scrollLeft; draw();
+      const again = [...m.querySelectorAll('#parts .strip')].find(x => x.querySelector(`[data-part="${part}"]`)); if (again) again.scrollLeft = sl;
+    };
+    m.querySelector('#bgs').onclick = e => { const b = e.target.closest('button'); if (b) { a.bg = b.dataset.v; draw(); } };
+    m.querySelector('#rnd').onclick = () => { a = avRandom(a.style); draw(); };
     draw();
     m.querySelector('#save').onclick = async e => {
-      name = m.querySelector('#nm').value.trim();
+      const name = m.querySelector('#nm').value.trim();
       if (!name) return toast('Вкажи ім’я');
       e.target.disabled = true;
       try {
-        await act(() => api.updateProfile({display_name: name, emoji: a.base, avatar: {base: a.base, bg: a.bg, accs: [...a.accs]}}), 'Аватар збережено ✨');
+        await act(() => api.updateProfile({display_name: name, emoji: '🙂', avatar: {style: a.style, o: a.o, bg: a.bg}}), 'Аватар збережено ✨');
         S.s = await api.session(); closeModal(); render();
       } catch { e.target.disabled = false; }
     };
