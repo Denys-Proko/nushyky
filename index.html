@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Нушики">
+<meta name="theme-color" content="#FFF6E0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Нушики</title>
+
+<!-- ============ НАЛАШТУВАННЯ ============
+     Порожні значення = демо-режим (дані лише на цьому пристрої).
+     Заповніть після налаштування Supabase (див. README.md). -->
+<script>
+window.NUSHYKY_CONFIG = {
+  supabaseUrl: "https://wuzmqgexbbmxzhaclevy.supabase.co",
+  supabaseAnonKey: "sb_publishable_HNfLMZ-r7n5YDoIBB0FRfg_QKkl3ro1",
+  vapidPublicKey: "BEb4QjEH6Ub0lamdKJXbg-kZHv2DXfX8OAl9bK_OiohHgAm0L-ItTR12Ebdw_rApU9-uFgOvhDzIQbanorKVbBM"
+};
+</script>
+
+<style>
+:root{
+  --bg:#FFF6E0; --card:#FFFFFF; --ink:#2B2118; --muted:#8A7B6B; --line:#F0E3C8;
+  --gold:#FFB627; --gold-d:#E8950C; --green:#2FB36B; --red:#E5484D; --blue:#3B82F6; --violet:#7C5CFF;
+  --r:18px; --shadow:0 2px 0 rgba(43,33,24,.06), 0 6px 20px rgba(43,33,24,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:16px}
+body{min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);
+  padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+header.top .wrap{display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;font-size:22px;letter-spacing:-.3px;flex:1;display:flex;align-items:center;gap:8px}
+.brand small{font-weight:600;font-size:13px;color:var(--muted)}
+.iconbtn{border:0;background:var(--card);border-radius:12px;width:40px;height:40px;box-shadow:var(--shadow);font-size:18px;cursor:pointer}
+.demo{background:#2B2118;color:#fff;font-size:13px;padding:8px 12px;border-radius:12px;display:flex;gap:8px;align-items:center;margin:4px 0 8px}
+.demo b{flex:1;font-weight:600}
+.demo button{border:0;border-radius:9px;padding:6px 10px;background:var(--gold);color:#2B2118;font-weight:700;cursor:pointer}
+h2{font-size:20px;margin:18px 0 10px;letter-spacing:-.2px}
+h3{font-size:16px;margin:16px 0 8px;color:var(--muted);font-weight:700}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin-bottom:10px}
+.balance{background:linear-gradient(135deg,#FFC94A,#FFA41B);color:#3A2300;border-radius:24px;padding:18px 18px 16px;box-shadow:0 8px 24px rgba(232,149,12,.35);margin-top:6px}
+.balance .lbl{font-weight:700;opacity:.8;font-size:14px}
+.balance .num{font-size:46px;font-weight:900;letter-spacing:-1px;line-height:1.05;margin:4px 0 2px;display:flex;align-items:center;gap:8px}
+.balance .sub{font-weight:700;opacity:.85}
+.progress{height:10px;background:rgba(255,255,255,.55);border-radius:99px;overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;background:#3A2300;border-radius:99px;transition:width .4s}
+.task{display:flex;gap:12px;align-items:center}
+.task .em{font-size:30px;width:48px;height:48px;border-radius:14px;background:var(--bg);display:grid;place-items:center;flex:none}
+.task .t{flex:1;min-width:0}
+.task .t b{display:block;font-size:16px;line-height:1.25}
+.task .t span{font-size:13px;color:var(--muted)}
+.pts{font-weight:800;color:var(--gold-d);white-space:nowrap}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-weight:800;cursor:pointer;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.gold{background:var(--gold);color:#3A2300}
+.btn.green{background:var(--green)}
+.btn.red{background:var(--red)}
+.btn.ghost{background:var(--bg);color:var(--ink)}
+.btn.sm{padding:8px 12px;border-radius:11px;font-size:14px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:6px 10px;border-radius:99px;background:var(--bg);white-space:nowrap}
+.chip.pending{background:#FFF0C2;color:#8A5A00}
+.chip.ok{background:#DDF6E8;color:#17804A}
+.chip.no{background:#FDE2E2;color:#B42328}
+.list .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.list .item .t{flex:1;min-width:0}
+.list .item .t small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.amt{font-weight:900}
+.amt.plus{color:var(--green)} .amt.minus{color:var(--red)}
+.photo{width:100%;border-radius:14px;margin-top:10px;display:block;max-height:360px;object-fit:cover;background:var(--bg)}
+.empty{text-align:center;color:var(--muted);padding:28px 10px}
+.empty .big{font-size:44px;margin-bottom:6px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -4px 20px rgba(43,33,24,.08);
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:6}
+nav.tabs .wrap{display:flex;padding:0}
+nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--muted);padding:6px 0;cursor:pointer;position:relative}
+nav.tabs button .i{font-size:22px;filter:grayscale(1);opacity:.6}
+nav.tabs button.on{color:var(--ink)}
+nav.tabs button.on .i{filter:none;opacity:1}
+.badge{position:absolute;top:0;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 5px}
+label.f{display:block;margin:12px 0 6px;font-weight:700;font-size:14px}
+input.in,select.in,textarea.in{width:100%;border:2px solid var(--line);background:#fff;border-radius:12px;padding:11px 12px;font-size:16px;outline:none}
+input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--gold)}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 0;width:44px;font-weight:800;cursor:pointer}
+.days button.on{background:var(--gold);border-color:var(--gold)}
+.emojis{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.emojis button{border:0;background:var(--bg);border-radius:10px;width:40px;height:40px;font-size:22px;cursor:pointer}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);font-size:22px;font-weight:900;cursor:pointer}
+.stepper .v{font-size:26px;font-weight:900;min-width:60px;text-align:center}
+.switch{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700;cursor:pointer}
+.switch input{width:22px;height:22px;accent-color:var(--gold-d)}
+.modal-bg{position:fixed;inset:0;background:rgba(43,33,24,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.modal{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s}
+.modal h2{margin-top:2px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:8px;width:min(92vw,480px);pointer-events:none}
+#toast .msg{background:#2B2118;color:#fff;padding:12px 14px;border-radius:14px;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:up .2s}
+#toast .msg.push{background:#fff;color:var(--ink);border:1px solid var(--line)}
+#toast .msg.push b{display:block}
+.photo-pick{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;cursor:pointer;display:block;color:var(--muted);font-weight:700}
+.photo-pick img{max-width:100%;max-height:260px;border-radius:10px;display:block;margin:0 auto}
+.photo-pick input{display:none}
+.hint{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:28px;font-weight:900;letter-spacing:4px;background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:10px;font-weight:800;cursor:pointer;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.center{min-height:80vh;display:flex;flex-direction:column;justify-content:center}
+.logo{font-size:64px;text-align:center}
+.spin{display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.err{color:var(--red);font-weight:700;font-size:14px;margin-top:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button{border:0;background:var(--bg);border-radius:99px;padding:7px 11px;font-size:13px;font-weight:700;cursor:pointer}
+.reqs{list-style:none;margin:8px 0 0;padding:0}
+.reqs li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:15px;line-height:1.35}
+.reqs li::before{content:'•';color:var(--gold-d);font-weight:900}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--bg);margin-top:6px;cursor:pointer;font-weight:600;line-height:1.35}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--green);margin:0}
+.check.on{background:#DDF6E8}
+.example{border-radius:14px;overflow:hidden;background:var(--bg);margin-top:8px;position:relative}
+.example img{width:100%;max-height:260px;object-fit:cover;display:block}
+.example span{position:absolute;left:8px;top:8px;background:rgba(43,33,24,.75);color:#fff;font-size:12px;font-weight:800;padding:4px 8px;border-radius:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pair .example{margin:0}.pair .example img{height:180px;max-height:none}
+.req-edit{display:flex;gap:6px;align-items:center;margin-top:6px}
+.req-edit div{flex:1;background:var(--bg);border-radius:10px;padding:9px 12px;font-size:15px}
+.req-edit button{border:0;background:var(--bg);border-radius:10px;width:40px;height:40px;font-size:16px;cursor:pointer}
+.info-link{background:none;border:0;padding:0;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><div class="logo"><span class="spin">🪙</span></div></div></div>
+<div id="toast"></div>
+<div id="modal-root"></div>
+
+<script type="module">
+/* ============================================================
+   Нушики — задачі для дітей з балами
+   Режими: DEMO (localStorage) або Supabase (див. README.md)
+   ============================================================ */
+const CFG = window.NUSHYKY_CONFIG || {};
+const DEMO = !(CFG.supabaseUrl && CFG.supabaseAnonKey);
+
+/* ---------- утиліти ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const dayStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function nush(n){ const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return 'нушиків'; if (b === 1) return 'нушик'; if (b >= 2 && b <= 4) return 'нушики'; return 'нушиків'; }
+const fmt = n => `${n} ${nush(n)}`;
+const money = v => `${Number(v).toLocaleString('uk-UA', {maximumFractionDigits: 2})} грн`;
+const toUah = (p, fam) => Math.round(p * Number(fam.rate_uah) / Number(fam.rate_points) * 100) / 100;
+const when = iso => new Date(iso).toLocaleString('uk-UA', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const DAYS = [[1,'Пн'],[2,'Вт'],[3,'Ср'],[4,'Чт'],[5,'Пт'],[6,'Сб'],[0,'Нд']];
+const TASK_EMOJI = ['🛏️','🪥','📚','🧸','📖','🍽️','🐶','🌱','🧹','👕','🎹','⚽','🗑️','🚿','🥦','✏️'];
+const PEOPLE_EMOJI = ['👨','👩','👧','👦','🧒','👶','👴','👵','🦄','🐱','🦊','🐼'];
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now());
+const errText = e => (e && (e.message || e.error_description || e.msg)) || String(e);
+
+async function resizeImage(file, max = 1280, q = 0.8){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(res, 'image/jpeg', q));
+  } finally { URL.revokeObjectURL(url); }
+}
+// Демо-фото-приклад: акуратно застелене ліжко
+const DEMO_BED = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260">
+<rect width="400" height="260" fill="#F6E7C8"/><rect y="200" width="400" height="60" fill="#C99A62"/>
+<rect x="40" y="70" width="22" height="150" rx="6" fill="#8A5A2B"/><rect x="338" y="120" width="22" height="100" rx="6" fill="#8A5A2B"/>
+<rect x="50" y="150" width="300" height="50" rx="8" fill="#FFFFFF"/>
+<rect x="70" y="112" width="80" height="40" rx="18" fill="#FFFFFF" stroke="#E3D6C0" stroke-width="3"/>
+<rect x="150" y="128" width="200" height="62" rx="10" fill="#6FA8DC"/><rect x="150" y="128" width="200" height="14" rx="7" fill="#9CC3E8"/>
+<rect x="40" y="196" width="320" height="12" rx="4" fill="#8A5A2B"/></svg>`);
+const blobToDataUrl = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+
+function toast(text, opts = {}){
+  const box = document.getElementById('toast');
+  const el = document.createElement('div');
+  el.className = 'msg' + (opts.push ? ' push' : '');
+  el.innerHTML = opts.push ? `<b>📲 ${esc(opts.title)}</b>${esc(text)}` : esc(text);
+  box.appendChild(el);
+  while (box.children.length > 2) box.firstElementChild.remove();
+  setTimeout(() => el.remove(), opts.push ? 4500 : 2800);
+}
+
+/* ============================================================
+   ДЕМО-API (localStorage)
+   ============================================================ */
+class LocalApi {
+  constructor(){ this.key = 'nushyky_demo_v2'; this.load_(); }
+  load_(){
+    let d = null; try { d = JSON.parse(localStorage.getItem(this.key)); } catch {}
+    this.db = d || this.seed_(); this.save_();
+  }
+  save_(){ try { localStorage.setItem(this.key, JSON.stringify(this.db)); } catch (e) { console.warn('demo save', e); } }
+  seed_(){
+    const now = Date.now(), ago = h => new Date(now - h * 3600e3).toISOString();
+    const fam = {id:'f1', name:'Наша сім’я', join_code:'DEMO42', rate_points:10, rate_uah:20};
+    const members = [
+      {id:'p1', family_id:'f1', role:'parent', display_name:'Тато', emoji:'👨'},
+      {id:'c1', family_id:'f1', role:'child', display_name:'Донечка', emoji:'👧'},
+    ];
+    const all = [1,2,3,4,5,6,0];
+    const tasks = [
+      {id:'t1', title:'Застелити ліжко', emoji:'🛏️', points:2, days:all, requires_photo:true, child_id:null,
+        requirements:['Ковдра рівна, без складок', 'Подушка лежить біля узголів’я', 'На ліжку нічого не валяється'], example_photo_path:'demo-bed'},
+      {id:'t2', title:'Почистити зуби зранку і ввечері', emoji:'🪥', points:1, days:all, requires_photo:false, child_id:null,
+        requirements:['Не менше 2 хвилин', 'Щітку помити й поставити в стаканчик']},
+      {id:'t3', title:'Домашнє завдання', emoji:'📚', points:3, days:[1,2,3,4,5], requires_photo:true, child_id:null,
+        requirements:['Усі завдання на завтра зроблені', 'Акуратно, без закреслень', 'Портфель зібраний']},
+      {id:'t4', title:'Прибрати іграшки', emoji:'🧸', points:2, days:all, requires_photo:true, child_id:null,
+        requirements:['Підлога вільна', 'Іграшки в коробках на своїх місцях']},
+      {id:'t5', title:'Почитати 20 хвилин', emoji:'📖', points:2, days:all, requires_photo:false, child_id:null, requirements:[]},
+    ].map(t => ({example_photo_path:null, ...t, family_id:'f1', active:true, created_at:ago(200)}));
+    const ledger = [
+      {id:newId(), child_id:'c1', amount:20, kind:'bonus', reason:'Стартовий бонус 🎉', created_at:ago(72)},
+      {id:newId(), child_id:'c1', amount:2, kind:'task', reason:'Застелити ліжко', created_at:ago(50)},
+      {id:newId(), child_id:'c1', amount:3, kind:'task', reason:'Домашнє завдання', created_at:ago(48)},
+      {id:newId(), child_id:'c1', amount:-3, kind:'penalty', reason:'Не прибрала іграшки', created_at:ago(30)},
+      {id:newId(), child_id:'c1', amount:2, kind:'task', reason:'Почитати 20 хвилин', created_at:ago(26)},
+    ].map(l => ({...l, family_id:'f1', created_by:'p1'}));
+    return {me:'c1', family:fam, members, tasks, completions:[], ledger, exchanges:[], photos:{'demo-bed':DEMO_BED}};
+  }
+  async init(){}
+  async session(){
+    const me = this.db.members.find(m => m.id === this.db.me);
+    return {userId: me.id, email: 'demo', profile: me, family: this.db.family};
+  }
+  switchRole(){ const other = this.db.members.find(m => m.id !== this.db.me && m.role !== this.db.members.find(x => x.id === this.db.me).role); this.db.me = other.id; this.save_(); }
+  reset(){ localStorage.removeItem(this.key); this.load_(); }
+  me_(){ return this.db.members.find(m => m.id === this.db.me); }
+  async load(){
+    const d = this.db;
+    const sort = a => [...a].sort((x, y) => y.created_at.localeCompare(x.created_at));
+    return {members:d.members, tasks:d.tasks.filter(t => t.active), completions:sort(d.completions), ledger:sort(d.ledger), exchanges:sort(d.exchanges)};
+  }
+  balance_(cid){ return this.db.ledger.filter(l => l.child_id === cid).reduce((s, l) => s + l.amount, 0); }
+  async saveTask(t){
+    const {example_file, ...row} = t;
+    if (example_file){ const k = 'p-' + newId(); this.db.photos[k] = await blobToDataUrl(await resizeImage(example_file, 640, .7)); row.example_photo_path = k; }
+    if (row.id){ Object.assign(this.db.tasks.find(x => x.id === row.id), row); }
+    else this.db.tasks.push({...row, id:newId(), family_id:'f1', active:true, created_at:new Date().toISOString()});
+    this.save_();
+  }
+  async archiveTask(id){ this.db.tasks.find(t => t.id === id).active = false; this.save_(); }
+  async submitCompletion(taskId, date, blob, note){
+    const me = this.me_(), task = this.db.tasks.find(t => t.id === taskId);
+    if (task.requires_photo && !blob) throw new Error('Потрібне фото');
+    let photo = null;
+    if (blob){ photo = 'p-' + newId(); this.db.photos[photo] = await blobToDataUrl(await resizeImage(blob, 640, .7)); }
+    let c = this.db.completions.find(x => x.task_id === taskId && x.child_id === me.id && x.for_date === date);
+    if (c && c.status !== 'rejected') throw new Error('Вже надіслано');
+    if (c){ Object.assign(c, {status:'pending', photo_path:photo, note, points:task.points, created_at:new Date().toISOString()}); }
+    else { c = {id:newId(), family_id:'f1', task_id:taskId, child_id:me.id, for_date:date, photo_path:photo, note, status:'pending', points:task.points, created_at:new Date().toISOString()}; this.db.completions.push(c); }
+    this.save_(); return c.id;
+  }
+  async reviewCompletion(id, ok){
+    const c = this.db.completions.find(x => x.id === id);
+    if (c.status !== 'pending') throw new Error('Вже перевірено');
+    c.status = ok ? 'approved' : 'rejected'; c.reviewed_at = new Date().toISOString();
+    if (ok){ const t = this.db.tasks.find(x => x.id === c.task_id);
+      this.db.ledger.push({id:newId(), family_id:'f1', child_id:c.child_id, amount:c.points, kind:'task', reason:t?.title, ref_id:id, created_by:this.db.me, created_at:new Date().toISOString()}); }
+    this.save_();
+  }
+  async adjustPoints(childId, amount, reason){
+    const id = newId();
+    this.db.ledger.push({id, family_id:'f1', child_id:childId, amount, kind: amount > 0 ? 'bonus' : 'penalty', reason, created_by:this.db.me, created_at:new Date().toISOString()});
+    this.save_(); return id;
+  }
+  async requestExchange(points){
+    const me = this.me_();
+    const pend = this.db.exchanges.filter(x => x.child_id === me.id && x.status === 'pending').reduce((s, x) => s + x.points, 0);
+    if (points <= 0) throw new Error('Вкажи кількість');
+    if (points > this.balance_(me.id) - pend) throw new Error('Недостатньо нушиків');
+    const id = newId();
+    this.db.exchanges.push({id, family_id:'f1', child_id:me.id, points, uah:toUah(points, this.db.family), status:'pending', created_at:new Date().toISOString()});
+    this.save_(); return id;
+  }
+  async reviewExchange(id, ok){
+    const x = this.db.exchanges.find(e => e.id === id);
+    if (x.status !== 'pending') throw new Error('Вже оброблено');
+    if (ok && this.balance_(x.child_id) < x.points) throw new Error('Недостатньо нушиків на балансі');
+    x.status = ok ? 'approved' : 'rejected'; x.reviewed_at = new Date().toISOString();
+    if (ok) this.db.ledger.push({id:newId(), family_id:'f1', child_id:x.child_id, amount:-x.points, kind:'exchange', reason:`Обмін на ${money(x.uah)}`, ref_id:id, created_by:this.db.me, created_at:new Date().toISOString()});
+    this.save_();
+  }
+  async updateFamily(patch){ Object.assign(this.db.family, patch); this.save_(); }
+  async regenerateCode(){ this.db.family.join_code = Math.random().toString(36).slice(2, 8).toUpperCase(); this.save_(); return this.db.family.join_code; }
+  async photoUrls(paths){ const o = {}; paths.forEach(p => o[p] = this.db.photos[p]); return o; }
+  async savePushSubscription(){}
+  async notify(event, id, demo){ if (demo) toast(demo.body, {push:true, title:demo.title}); }
+}
+
+/* ============================================================
+   SUPABASE-API
+   ============================================================ */
+class SupabaseApi {
+  async init(){
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    this.sb = createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true}});
+  }
+  async session(){
+    const { data:{ session } } = await this.sb.auth.getSession();
+    if (!session) return null;
+    const uid = session.user.id;
+    const { data: profile, error } = await this.sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (error) throw error;
+    let family = null;
+    if (profile){ const r = await this.sb.from('families').select('*').eq('id', profile.family_id).single(); if (r.error) throw r.error; family = r.data; }
+    this.familyId = profile?.family_id; this.uid = uid;
+    return {userId: uid, email: session.user.email, profile, family};
+  }
+  async signIn(email, password){ const { error } = await this.sb.auth.signInWithPassword({email, password}); if (error) throw error; }
+  async signUp(email, password){
+    const { data, error } = await this.sb.auth.signUp({email, password});
+    if (error) throw error;
+    if (!data.session) throw new Error('Акаунт створено, але потрібне підтвердження пошти. Підтвердіть лист або вимкніть «Confirm email» у Supabase (див. README).');
+  }
+  async signOut(){ await this.sb.auth.signOut(); }
+  async rpc(fn, args){ const { data, error } = await this.sb.rpc(fn, args); if (error) throw error; return data; }
+  createFamily(name, displayName, emoji){ return this.rpc('create_family', {p_family_name:name, p_display_name:displayName, p_emoji:emoji}); }
+  joinFamily(code, displayName, role, emoji){ return this.rpc('join_family', {p_code:code, p_display_name:displayName, p_role:role, p_emoji:emoji}); }
+  async load(){
+    const since = dayStr(new Date(Date.now() - 30 * 864e5));
+    const rs = await Promise.all([
+      this.sb.from('profiles').select('*').order('created_at'),
+      this.sb.from('tasks').select('*').eq('active', true).order('created_at'),
+      this.sb.from('completions').select('*').or(`for_date.gte.${since},status.eq.pending`).order('created_at', {ascending:false}),
+      this.sb.from('ledger').select('*').order('created_at', {ascending:false}).limit(1000),
+      this.sb.from('exchanges').select('*').order('created_at', {ascending:false}).limit(200),
+    ]);
+    for (const r of rs) if (r.error) throw r.error;
+    const [m, t, c, l, x] = rs.map(r => r.data);
+    return {members:m, tasks:t, completions:c, ledger:l, exchanges:x};
+  }
+  async saveTask(t){
+    let example = t.example_photo_path || null;
+    if (t.example_file){
+      example = `${this.familyId}/${this.uid}/example-${Date.now()}.jpg`;
+      const up = await this.sb.storage.from('photos').upload(example, await resizeImage(t.example_file), {contentType:'image/jpeg'});
+      if (up.error) throw up.error;
+    }
+    const row = {title:t.title, emoji:t.emoji, points:t.points, days:t.days, requires_photo:t.requires_photo, child_id:t.child_id || null,
+                 requirements:t.requirements || [], example_photo_path:example};
+    const r = t.id ? await this.sb.from('tasks').update(row).eq('id', t.id)
+                   : await this.sb.from('tasks').insert({...row, family_id:this.familyId});
+    if (r.error) throw r.error;
+  }
+  async archiveTask(id){ const r = await this.sb.from('tasks').update({active:false}).eq('id', id); if (r.error) throw r.error; }
+  async submitCompletion(taskId, date, blob, note){
+    let path = null;
+    if (blob){
+      const small = await resizeImage(blob);
+      path = `${this.familyId}/${this.uid}/${Date.now()}.jpg`;
+      const up = await this.sb.storage.from('photos').upload(path, small, {contentType:'image/jpeg'});
+      if (up.error) throw up.error;
+    }
+    return this.rpc('submit_completion', {p_task:taskId, p_date:date, p_photo:path, p_note:note || null});
+  }
+  reviewCompletion(id, ok){ return this.rpc('review_completion', {p_id:id, p_approve:ok}); }
+  adjustPoints(childId, amount, reason){ return this.rpc('adjust_points', {p_child:childId, p_amount:amount, p_reason:reason}); }
+  requestExchange(points){ return this.rpc('request_exchange', {p_points:points}); }
+  reviewExchange(id, ok){ return this.rpc('review_exchange', {p_id:id, p_approve:ok}); }
+  async updateFamily(patch){ const r = await this.sb.from('families').update(patch).eq('id', this.familyId); if (r.error) throw r.error; }
+  regenerateCode(){ return this.rpc('regenerate_join_code', {}); }
+  async photoUrls(paths){
+    if (!paths.length) return {};
+    const { data, error } = await this.sb.storage.from('photos').createSignedUrls(paths, 3600);
+    if (error) throw error;
+    const o = {}; data.forEach(d => { if (d.signedUrl) o[d.path] = d.signedUrl; }); return o;
+  }
+  async savePushSubscription(sub){
+    return this.rpc('save_push_subscription', {p_endpoint:sub.endpoint, p_p256dh:sub.keys.p256dh, p_auth:sub.keys.auth});
+  }
+  async notify(event, id){
+    try { await this.sb.functions.invoke('notify', {body:{event, id}}); }
+    catch (e) { console.warn('notify failed', e); }
+  }
+}
+
+/* ============================================================
+   СТАН І ДОПОМІЖНІ ФУНКЦІЇ
+   ============================================================ */
+const api = DEMO ? new LocalApi() : new SupabaseApi();
+const S = { s:null, d:null, tab:null, urls:{}, authMode:'signin', onbMode:'create', err:'' };
+const app = document.getElementById('app');
+
+const me = () => S.s.profile;
+const fam = () => S.s.family;
+const isParent = () => me()?.role === 'parent';
+const kids = () => S.d.members.filter(m => m.role === 'child');
+const member = id => S.d.members.find(m => m.id === id);
+const taskById = id => S.d.tasks.find(t => t.id === id);
+const balance = cid => S.d.ledger.filter(l => l.child_id === cid).reduce((s, l) => s + l.amount, 0);
+const pendingExchange = cid => S.d.exchanges.filter(x => x.child_id === cid && x.status === 'pending').reduce((s, x) => s + x.points, 0);
+function todayTasks(cid){
+  const wd = new Date().getDay();
+  return S.d.tasks.filter(t => (t.days || []).includes(wd) && (!t.child_id || t.child_id === cid));
+}
+const completionFor = (tid, cid, date) => S.d.completions.find(c => c.task_id === tid && c.child_id === cid && c.for_date === date);
+const daysLabel = days => { const d = days || []; if (d.length === 7) return 'щодня';
+  if (d.length === 5 && [1,2,3,4,5].every(x => d.includes(x))) return 'у будні';
+  if (d.length === 2 && d.includes(6) && d.includes(0)) return 'у вихідні';
+  return DAYS.filter(([v]) => d.includes(v)).map(([, l]) => l).join(', '); };
+
+async function refresh(silent){
+  try {
+    S.d = await api.load();
+    const paths = [...new Set([...S.d.completions.map(c => c.photo_path), ...S.d.tasks.map(t => t.example_photo_path)].filter(Boolean))].filter(p => !S.urls[p]);
+    if (paths.length) Object.assign(S.urls, await api.photoUrls(paths));
+  } catch (e) { if (!silent) toast('Помилка: ' + errText(e)); console.error(e); }
+  render();
+}
+async function act(fn, okMsg){
+  try { const r = await fn(); if (okMsg) toast(okMsg); await refresh(); return r; }
+  catch (e) { toast('⚠️ ' + errText(e)); console.error(e); throw e; }
+}
+
+/* ============================================================
+   ВІДОБРАЖЕННЯ
+   ============================================================ */
+function render(){
+  closeModalIfStale();
+  if (!S.s) return renderAuth();
+  if (!S.s.profile) return renderOnboarding();
+  if (!S.d) { app.innerHTML = `<div class="center"><div class="logo"><span class="spin">🪙</span></div></div>`; return; }
+  const parent = isParent();
+  const tabs = parent
+    ? [['review','✅','Перевірка'],['kids','🧒','Діти'],['tasks','📝','Задачі'],['settings','⚙️','Налаштування']]
+    : [['today','☀️','Сьогодні'],['wallet','🪙','Нушики'],['settings','⚙️','Налаштування']];
+  if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
+  const pendingCount = S.d.completions.filter(c => c.status === 'pending').length + S.d.exchanges.filter(x => x.status === 'pending').length;
+
+  const body = {review:viewReview, kids:viewKids, tasks:viewTasks, settings:viewSettings, today:viewToday, wallet:viewWallet}[S.tab]();
+  app.innerHTML = `
+    <header class="top"><div class="wrap">
+      <div class="brand">🪙 Нушики <small>${esc(me().emoji)} ${esc(me().display_name)}</small></div>
+      <button class="iconbtn" data-a="refresh" title="Оновити">🔄</button>
+    </div>
+    ${DEMO ? `<div class="wrap"><div class="demo"><b>Демо-режим · ви: ${parent ? 'батьки' : 'дитина'}</b><button data-a="switch-role">Перемкнути на ${parent ? 'дитину' : 'батьків'}</button></div></div>` : ''}
+    </header>
+    <main class="wrap">${body}</main>
+    <nav class="tabs"><div class="wrap">
+      ${tabs.map(([k, i, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}"><span class="i">${i}</span>${l}
+        ${k === 'review' && pendingCount ? `<span class="badge">${pendingCount}</span>` : ''}</button>`).join('')}
+    </div></nav>`;
+}
+
+/* ---------- Дитина: сьогодні ---------- */
+function viewToday(){
+  const cid = me().id, today = dayStr(), list = todayTasks(cid);
+  const done = list.filter(t => completionFor(t.id, cid, today)?.status === 'approved').length;
+  const sent = list.filter(t => ['approved','pending'].includes(completionFor(t.id, cid, today)?.status)).length;
+  const bal = balance(cid);
+  const dateLbl = new Date().toLocaleDateString('uk-UA', {weekday:'long', day:'numeric', month:'long'});
+  return `
+    <div class="balance">
+      <div class="lbl">Привіт, ${esc(me().display_name)}! У тебе</div>
+      <div class="num">🪙 ${bal}</div>
+      <div class="sub">${nush(bal)} ≈ ${money(toUah(bal, fam()))}</div>
+      ${list.length ? `<div class="progress"><i style="width:${Math.round(sent / list.length * 100)}%"></i></div>
+      <div class="sub" style="margin-top:6px;font-size:13px">Сьогодні зроблено ${sent} з ${list.length}${done < sent ? ` · ${sent - done} чекає перевірки` : ''}</div>` : ''}
+    </div>
+    <h2 style="text-transform:capitalize">${esc(dateLbl)}</h2>
+    ${list.length ? list.map(t => taskCardChild(t, completionFor(t.id, cid, today))).join('')
+      : `<div class="card empty"><div class="big">🌈</div>На сьогодні задач немає. Відпочивай!</div>`}`;
+}
+function taskCardChild(t, c){
+  let right;
+  if (!c) right = `<button class="btn gold sm" data-a="do-task" data-v="${t.id}">${t.requires_photo ? '📷 ' : ''}Зроблено</button>`;
+  else if (c.status === 'pending') right = `<span class="chip pending">⏳ Перевіряють</span>`;
+  else if (c.status === 'approved') right = `<span class="chip ok">✅ +${c.points}</span>`;
+  else right = `<button class="btn red sm" data-a="do-task" data-v="${t.id}">↩️ Переробити</button>`;
+  const nReq = (t.requirements || []).length;
+  return `<div class="card"><div class="task">
+    <div class="em">${esc(t.emoji || '⭐')}</div>
+    <div class="t"><b>${esc(t.title)}</b><span><span class="pts">+${t.points}</span> ${nush(t.points)}${t.requires_photo ? ' · 📷 з фото' : ''}</span>
+      ${nReq || t.example_photo_path ? `<br><button class="info-link" data-a="task-info" data-v="${t.id}">📋 Як зробити добре${nReq ? ` (${nReq})` : ''}${t.example_photo_path ? ' · 🖼️ приклад' : ''}</button>` : ''}</div>
+    ${right}</div>
+    ${c?.status === 'rejected' ? `<div class="hint">Батьки попросили переробити 🙏</div>` : ''}
+  </div>`;
+}
+
+/* ---------- Дитина: гаманець ---------- */
+function viewWallet(){
+  const cid = me().id, bal = balance(cid), pend = pendingExchange(cid);
+  const ex = S.d.exchanges.filter(x => x.child_id === cid);
+  return `
+    <div class="balance">
+      <div class="lbl">Мої нушики</div>
+      <div class="num">🪙 ${bal}</div>
+      <div class="sub">≈ ${money(toUah(bal, fam()))} · курс: ${fmt(fam().rate_points)} = ${money(fam().rate_uah)}</div>
+    </div>
+    <div style="margin:12px 0"><button class="btn block" data-a="exchange" ${bal - pend <= 0 ? 'disabled' : ''}>💸 Обміняти на гроші</button>
+    ${pend ? `<div class="hint">На обміні зараз: ${fmt(pend)} — чекаємо на батьків.</div>` : ''}</div>
+    ${ex.length ? `<h3>Обміни</h3><div class="card list">${ex.slice(0, 10).map(x => `
+      <div class="item"><div class="t"><b>${fmt(x.points)} → ${money(x.uah)}</b><small>${when(x.created_at)}</small></div>${statusChip(x.status, 'Видано')}</div>`).join('')}</div>` : ''}
+    <h3>Історія</h3>${historyList(cid)}`;
+}
+function statusChip(st, okLbl = 'Зараховано'){
+  return st === 'pending' ? `<span class="chip pending">⏳ Чекає</span>` : st === 'approved' ? `<span class="chip ok">✅ ${okLbl}</span>` : `<span class="chip no">✖ Відхилено</span>`;
+}
+function historyList(cid, limit = 30){
+  const items = S.d.ledger.filter(l => l.child_id === cid).slice(0, limit);
+  if (!items.length) return `<div class="card empty"><div class="big">🫙</div>Поки порожньо</div>`;
+  const ico = {task:'✅', bonus:'🎁', penalty:'⚠️', exchange:'💸'};
+  return `<div class="card list">${items.map(l => `
+    <div class="item"><div style="font-size:22px">${ico[l.kind] || '•'}</div>
+      <div class="t"><b>${esc(l.reason || ({task:'Задача', bonus:'Бонус', penalty:'Штраф', exchange:'Обмін'})[l.kind])}</b><small>${when(l.created_at)}</small></div>
+      <div class="amt ${l.amount > 0 ? 'plus' : 'minus'}">${l.amount > 0 ? '+' : ''}${l.amount}</div></div>`).join('')}</div>`;
+}
+
+/* ---------- Батьки: перевірка ---------- */
+function viewReview(){
+  const comps = S.d.completions.filter(c => c.status === 'pending');
+  const exs = S.d.exchanges.filter(x => x.status === 'pending');
+  if (!kids().length) return noKidsCard();
+  if (!comps.length && !exs.length) return `<h2>Перевірка</h2><div class="card empty"><div class="big">🎉</div>Усе перевірено. Нові виконані задачі з’являться тут, і вам прийде сповіщення.</div>${recentDone()}`;
+  return `
+    ${exs.length ? `<h2>Запити на гроші</h2>` + exs.map(x => { const k = member(x.child_id); return `
+      <div class="card"><div class="task"><div class="em">${esc(k?.emoji)}</div>
+        <div class="t"><b>${esc(k?.display_name)} хоче обміняти ${fmt(x.points)}</b><span>на ${money(x.uah)} · баланс ${fmt(balance(x.child_id))} · ${when(x.created_at)}</span></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-a="ex-no" data-v="${x.id}">Відхилити</button>
+        <button class="btn green sm" data-a="ex-ok" data-v="${x.id}">💸 Видав ${money(x.uah)}</button></div></div>`; }).join('') : ''}
+    ${comps.length ? `<h2>Виконані задачі</h2>` + comps.map(c => { const k = member(c.child_id), t = taskById(c.task_id); return `
+      <div class="card"><div class="task"><div class="em">${esc(t?.emoji || '⭐')}</div>
+        <div class="t"><b>${esc(t?.title || 'Задача')}</b><span>${esc(k?.emoji)} ${esc(k?.display_name)} · ${c.for_date === dayStr() ? 'сьогодні' : esc(c.for_date)} · ${when(c.created_at)}</span></div>
+        <div class="pts">+${c.points}</div></div>
+        ${reviewPhotos(c, t)}
+        ${(t?.requirements || []).length ? `<ul class="reqs" style="margin-top:6px">${t.requirements.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+        ${c.note ? `<div class="hint">💬 ${esc(c.note)}</div>` : ''}
+        <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-a="c-no" data-v="${c.id}">↩️ Переробити</button>
+        <button class="btn green sm" data-a="c-ok" data-v="${c.id}">✅ Зарахувати +${c.points}</button></div></div>`; }).join('') : ''}`;
+}
+function reviewPhotos(c, t){
+  const mine = c.photo_path && S.urls[c.photo_path], ex = t?.example_photo_path && S.urls[t.example_photo_path];
+  const img = (u, l) => `<div class="example"><img src="${esc(u)}" data-a="zoom" data-v="${esc(u)}" alt="${l}"><span>${l}</span></div>`;
+  if (mine && ex) return `<div class="pair">${img(mine, 'Фото дитини')}${img(ex, 'Приклад')}</div>`;
+  if (mine) return `<img class="photo" src="${esc(mine)}" data-a="zoom" data-v="${esc(mine)}" alt="фото">`;
+  if (c.photo_path) return `<div class="hint">📷 фото завантажується…</div>`;
+  return '';
+}
+function recentDone(){
+  const r = S.d.completions.filter(c => c.status !== 'pending').slice(0, 6);
+  if (!r.length) return '';
+  return `<h3>Нещодавно</h3><div class="card list">${r.map(c => { const t = taskById(c.task_id), k = member(c.child_id); return `
+    <div class="item"><div style="font-size:22px">${esc(t?.emoji || '⭐')}</div><div class="t"><b>${esc(t?.title || 'Задача')}</b><small>${esc(k?.display_name)} · ${when(c.created_at)}</small></div>${statusChip(c.status)}</div>`; }).join('')}</div>`;
+}
+function noKidsCard(){
+  return `<h2>Додайте дитину</h2><div class="card">
+    <p style="margin-top:0">Відкрийте застосунок на телефоні дитини, зареєструйтесь і виберіть «Приєднатися». Код сім’ї:</p>
+    <div class="code">${esc(fam().join_code)}</div>
+    <div class="hint">Роль — «Дитина». Після цього тут з’являться її задачі.</div></div>`;
+}
+
+/* ---------- Батьки: діти ---------- */
+function viewKids(){
+  if (!kids().length) return noKidsCard();
+  const today = dayStr();
+  return kids().map(k => {
+    const bal = balance(k.id), list = todayTasks(k.id);
+    const sent = list.filter(t => ['approved','pending'].includes(completionFor(t.id, k.id, today)?.status)).length;
+    return `
+    <div class="balance" style="margin-top:14px">
+      <div class="lbl">${esc(k.emoji)} ${esc(k.display_name)}</div>
+      <div class="num">🪙 ${bal}</div>
+      <div class="sub">${nush(bal)} ≈ ${money(toUah(bal, fam()))}</div>
+      ${list.length ? `<div class="progress"><i style="width:${Math.round(sent / list.length * 100)}%"></i></div><div class="sub" style="margin-top:6px;font-size:13px">Сьогодні: ${sent} з ${list.length}</div>` : ''}
+    </div>
+    <div class="row" style="margin:10px 0 4px">
+      <button class="btn red" data-a="adjust" data-v="${k.id}" data-sign="-1">− Зняти</button>
+      <button class="btn green" data-a="adjust" data-v="${k.id}" data-sign="1">+ Додати</button>
+    </div>
+    <h3>Історія</h3>${historyList(k.id, 15)}`; }).join('');
+}
+
+/* ---------- Батьки: задачі ---------- */
+function viewTasks(){
+  const ts = S.d.tasks;
+  return `<h2>Задачі</h2>
+    <button class="btn gold block" data-a="task-new" style="margin-bottom:12px">＋ Нова задача</button>
+    ${ts.length ? ts.map(t => `<div class="card" data-a="task-edit" data-v="${t.id}" style="cursor:pointer"><div class="task">
+      <div class="em">${esc(t.emoji || '⭐')}</div>
+      <div class="t"><b>${esc(t.title)}</b><span>${daysLabel(t.days)}${t.requires_photo ? ' · 📷' : ''}${(t.requirements || []).length ? ` · 📋 ${t.requirements.length}` : ''}${t.example_photo_path ? ' · 🖼️' : ''}${t.child_id ? ' · ' + esc(member(t.child_id)?.display_name || '') : ''}</span></div>
+      <div class="pts">+${t.points}</div></div></div>`).join('')
+      : `<div class="card empty"><div class="big">📝</div>Створіть першу задачу</div>`}`;
+}
+
+/* ---------- Налаштування ---------- */
+function viewSettings(){
+  const f = fam(), parent = isParent();
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  let pushBlock;
+  if (DEMO) pushBlock = `<div class="hint">У демо-режимі сповіщення показуються всередині застосунку. Справжні push-сповіщення запрацюють після налаштування Supabase.</div>`;
+  else if (!standalone && /iPhone|iPad/.test(navigator.userAgent)) pushBlock = `<div class="hint">Щоб отримувати сповіщення на iPhone, додайте застосунок на екран «Додому»: Safari → кнопка «Поділитися» → «На екран „Додому“», і відкрийте його з іконки.</div>`;
+  else if (!pushSupported) pushBlock = `<div class="hint">Цей браузер не підтримує сповіщення.</div>`;
+  else if (perm === 'granted') pushBlock = `<div class="row"><span class="chip ok" style="flex:none">✅ Увімкнено</span><button class="btn ghost sm" data-a="push">Оновити підписку</button></div>`;
+  else if (perm === 'denied') pushBlock = `<div class="hint">Сповіщення заборонені. Увімкніть їх у Параметрах iPhone → Сповіщення → Нушики.</div>`;
+  else pushBlock = `<button class="btn gold block" data-a="push">🔔 Увімкнути сповіщення</button>`;
+
+  return `<h2>Налаштування</h2>
+    <div class="card"><b>🔔 Сповіщення</b><div class="hint" style="margin-bottom:10px">${parent ? 'Коли дитина виконує задачу або просить обміняти нушики.' : 'Коли батьки перевірять задачу або змінять нушики.'}</div>${pushBlock}</div>
+    <div class="card"><b>💱 Курс обміну</b>
+      ${parent ? `<div class="row" style="align-items:center;margin-top:10px">
+        <input class="in" id="rate-p" type="number" min="1" inputmode="numeric" value="${f.rate_points}"><span style="flex:none;font-weight:800">нушиків =</span>
+        <input class="in" id="rate-u" type="number" min="0" step="0.5" inputmode="decimal" value="${Number(f.rate_uah)}"><span style="flex:none;font-weight:800">грн</span></div>
+        <button class="btn sm" style="margin-top:10px" data-a="save-rate">Зберегти курс</button>`
+      : `<div style="margin-top:6px">${fmt(f.rate_points)} = ${money(f.rate_uah)}</div>`}
+    </div>
+    <div class="card"><b>👨‍👩‍👧 ${esc(f.name)}</b>
+      <div class="list" style="margin-top:6px">${S.d.members.map(m => `<div class="item"><div style="font-size:22px">${esc(m.emoji)}</div><div class="t"><b>${esc(m.display_name)}</b><small>${m.role === 'parent' ? 'батьки' : 'дитина'}</small></div></div>`).join('')}</div>
+      ${parent ? `<div class="hint">Код для приєднання (дитина або другий з батьків):</div><div class="code" style="margin-top:6px">${esc(f.join_code)}</div>
+      <button class="btn ghost sm" style="margin-top:8px" data-a="new-code">Згенерувати новий код</button>` : ''}
+    </div>
+    <div class="card">
+      ${DEMO ? `<button class="btn ghost block" data-a="demo-reset">Скинути демо-дані</button>`
+             : `<div class="hint" style="margin-top:0">Ви увійшли як ${esc(S.s.email)}</div><button class="btn ghost block" style="margin-top:8px" data-a="logout">Вийти</button>`}
+    </div>
+    <div class="hint" style="text-align:center;margin:16px 0">Нушики · ${DEMO ? 'демо' : 'Supabase'}</div>`;
+}
+
+/* ---------- Вхід / реєстрація ---------- */
+function renderAuth(){
+  const up = S.authMode === 'signup';
+  app.innerHTML = `<div class="wrap center">
+    <div class="logo">🪙</div><h2 style="text-align:center;font-size:28px;margin:6px 0 18px">Нушики</h2>
+    <div class="card">
+      <div class="seg"><button class="${!up ? 'on' : ''}" data-a="auth-mode" data-v="signin">Увійти</button><button class="${up ? 'on' : ''}" data-a="auth-mode" data-v="signup">Реєстрація</button></div>
+      <form id="auth-form">
+        <label class="f">Email</label><input class="in" name="email" type="email" autocomplete="username" required>
+        <label class="f">Пароль</label><input class="in" name="password" type="password" minlength="6" autocomplete="${up ? 'new-password' : 'current-password'}" required>
+        ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
+        <button class="btn gold block" style="margin-top:16px">${up ? 'Створити акаунт' : 'Увійти'}</button>
+      </form>
+      ${up ? `<div class="hint">Для дитини можна використати окрему адресу, напр. <i>ваша.пошта+kid@gmail.com</i>.</div>` : ''}
+    </div></div>`;
+  document.getElementById('auth-form').onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(e.target); S.err = '';
+    const b = e.target.querySelector('button'); b.disabled = true;
+    try { up ? await api.signUp(fd.get('email'), fd.get('password')) : await api.signIn(fd.get('email'), fd.get('password')); await boot(); }
+    catch (er) { S.err = errText(er); render(); }
+  };
+}
+function renderOnboarding(){
+  const create = S.onbMode === 'create';
+  app.innerHTML = `<div class="wrap center">
+    <div class="logo">👨‍👩‍👧</div><h2 style="text-align:center">Ласкаво просимо!</h2>
+    <div class="card">
+      <div class="seg"><button class="${create ? 'on' : ''}" data-a="onb-mode" data-v="create">Створити сім’ю</button><button class="${!create ? 'on' : ''}" data-a="onb-mode" data-v="join">Приєднатися</button></div>
+      <form id="onb-form">
+        ${create ? `<label class="f">Назва сім’ї</label><input class="in" name="fam" placeholder="Наша сім’я">`
+          : `<label class="f">Код сім’ї</label><input class="in" name="code" placeholder="ABC123" autocapitalize="characters" required>
+             <label class="f">Хто ви?</label><select class="in" name="role"><option value="child">Дитина</option><option value="parent">Батьки</option></select>`}
+        <label class="f">Ваше ім’я</label><input class="in" name="name" required placeholder="${create ? 'Тато' : 'Ім’я'}">
+        <label class="f">Аватар</label><input type="hidden" name="emoji" value="${create ? '👨' : '👧'}">
+        <div class="emojis" id="emo">${PEOPLE_EMOJI.map(e => `<button type="button" data-e="${e}" style="${e === (create ? '👨' : '👧') ? 'outline:3px solid var(--gold)' : ''}">${e}</button>`).join('')}</div>
+        ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
+        <button class="btn gold block" style="margin-top:16px">${create ? 'Створити' : 'Приєднатися'}</button>
+      </form>
+      ${create ? `<div class="hint">Ви будете в ролі батьків. Потім дитина приєднається за кодом.</div>` : ''}
+    </div>
+    <button class="btn ghost" style="margin-top:12px" data-a="logout">Вийти</button></div>`;
+  const form = document.getElementById('onb-form');
+  form.querySelector('#emo').onclick = e => { const b = e.target.closest('button[data-e]'); if (!b) return;
+    form.emoji.value = b.dataset.e; form.querySelectorAll('#emo button').forEach(x => x.style.outline = ''); b.style.outline = '3px solid var(--gold)'; };
+  form.onsubmit = async e => {
+    e.preventDefault(); const fd = new FormData(form); S.err = '';
+    form.querySelector('button.btn').disabled = true;
+    try {
+      if (create) await api.createFamily(fd.get('fam') || 'Наша сім’я', fd.get('name'), fd.get('emoji'));
+      else await api.joinFamily(String(fd.get('code')).trim().toUpperCase(), fd.get('name'), fd.get('role'), fd.get('emoji'));
+      await boot();
+    } catch (er) { S.err = errText(er); render(); }
+  };
+}
+
+/* ============================================================
+   МОДАЛЬНІ ВІКНА
+   ============================================================ */
+const modalRoot = document.getElementById('modal-root');
+let modalOwner = null;
+function openModal(html, onMount){
+  modalOwner = S.tab;
+  modalRoot.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
+  const bg = modalRoot.firstElementChild;
+  bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-close]')) closeModal(); });
+  onMount?.(bg.querySelector('.modal'));
+}
+function closeModal(){ modalRoot.innerHTML = ''; modalOwner = null; }
+function closeModalIfStale(){ if (modalOwner && modalOwner !== S.tab) closeModal(); }
+
+function exampleImg(t, label = 'Як має виглядати'){
+  const u = t.example_photo_path && S.urls[t.example_photo_path];
+  return u ? `<div class="example"><img src="${esc(u)}" alt="приклад" data-zoom="${esc(u)}"><span>${label}</span></div>` : '';
+}
+function modalTaskInfo(taskId){
+  const t = taskById(taskId), req = t.requirements || [];
+  openModal(`
+    <h2>${esc(t.emoji)} ${esc(t.title)}</h2>
+    ${exampleImg(t)}
+    ${req.length ? `<label class="f">Що значить «зроблено добре»:</label><ul class="reqs">${req.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+    <button class="btn ghost block" style="margin-top:16px" data-close>Зрозуміло 👍</button>`);
+}
+function modalDoTask(taskId){
+  const t = taskById(taskId), req = t.requirements || [];
+  let file = null;
+  openModal(`
+    <h2>${esc(t.emoji)} ${esc(t.title)}</h2>
+    ${exampleImg(t)}
+    ${req.length ? `<label class="f">Перевір себе — відміть кожен пункт:</label>
+      ${req.map((r, i) => `<label class="check"><input type="checkbox" data-req="${i}"> ${esc(r)}</label>`).join('')}` : ''}
+    <label class="f">${t.requires_photo ? 'Фото (обов’язково)' : 'Фото (за бажанням)'}</label>
+    <label class="photo-pick" id="pick"><input type="file" accept="image/*" id="file">
+      <div id="pv">📷<br>${t.requires_photo ? 'Сфотографуй результат' : 'Додати фото'}</div></label>
+    <label class="f">Коментар (за бажанням)</label><input class="in" id="note" maxlength="200" placeholder="Напр.: склала все на поличку">
+    <div class="hint" id="why"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Скасувати</button>
+    <button class="btn gold" id="send">Надіслати ✓</button></div>`, m => {
+    const sync = () => {
+      const left = [...m.querySelectorAll('[data-req]')].filter(c => !c.checked).length;
+      m.querySelectorAll('.check').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+      const needPhoto = t.requires_photo && !file;
+      m.querySelector('#send').disabled = left > 0 || needPhoto;
+      m.querySelector('#why').textContent = left ? `Залишилось відмітити: ${left}` : needPhoto ? 'Додай фото, щоб надіслати' : '';
+    };
+    m.querySelectorAll('[data-req]').forEach(c => c.onchange = sync);
+    sync();
+    m.querySelector('#file').onchange = e => {
+      file = e.target.files[0]; if (!file) return;
+      const u = URL.createObjectURL(file);
+      m.querySelector('#pv').innerHTML = `<img src="${u}" alt="">`; sync();
+    };
+    m.querySelector('#send').onclick = async e => {
+      e.target.disabled = true; e.target.innerHTML = '<span class="spin">🪙</span> Надсилаю…';
+      try {
+        const id = await act(() => api.submitCompletion(t.id, dayStr(), file, m.querySelector('#note').value.trim()), 'Надіслано! Батьки перевірять 👍');
+        closeModal();
+        api.notify('completion', id, {title:`${me().display_name} виконала задачу`, body:`${t.emoji} ${t.title} · +${fmt(t.points)}${file ? ' · 📷' : ''}`});
+      } catch { e.target.disabled = false; e.target.textContent = 'Надіслати ✓'; }
+    };
+  });
+}
+
+function modalTask(taskId){
+  const t = taskId ? {...taskById(taskId)} : {title:'', emoji:'⭐', points:2, days:[1,2,3,4,5,6,0], requires_photo:false, child_id:null, requirements:[], example_photo_path:null};
+  t.requirements = [...(t.requirements || [])];
+  const ks = kids();
+  openModal(`
+    <h2>${taskId ? 'Редагувати задачу' : 'Нова задача'}</h2>
+    <label class="f">Назва</label><input class="in" id="title" value="${esc(t.title)}" placeholder="Напр.: Застелити ліжко" maxlength="80">
+    <label class="f">Вимоги — що значить «зроблено добре»</label>
+    <div id="reqs"></div>
+    <div class="row" style="margin-top:6px"><input class="in" id="req-in" maxlength="120" placeholder="Напр.: Ковдра рівна, без складок" style="flex:1"><button type="button" class="btn sm" id="req-add" style="flex:none">Додати</button></div>
+    <div class="hint">Дитина відмітить кожен пункт перед тим, як надіслати.</div>
+    <label class="f">Фото-приклад (як має виглядати)</label>
+    <label class="photo-pick"><input type="file" accept="image/*" id="ex-file"><div id="ex-pv"></div></label>
+    <button type="button" class="info-link" id="ex-del" style="margin-top:6px;color:var(--red)">Прибрати фото-приклад</button>
+    <label class="f">Іконка</label><div class="row" style="align-items:center"><input class="in" id="emoji" value="${esc(t.emoji)}" maxlength="4" style="flex:none;width:70px;text-align:center;font-size:24px"><span class="hint" style="margin:0">або виберіть:</span></div>
+    <div class="emojis" id="emo">${TASK_EMOJI.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>
+    <label class="f">Скільки нушиків</label>
+    <div class="stepper"><button type="button" data-d="-1">−</button><div class="v" id="pts">${t.points}</div><button type="button" data-d="1">+</button></div>
+    <label class="f">Дні</label><div class="days" id="days">${DAYS.map(([v, l]) => `<button type="button" data-d="${v}" class="${t.days.includes(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${ks.length > 1 ? `<label class="f">Для кого</label><select class="in" id="child"><option value="">Для всіх дітей</option>${ks.map(k => `<option value="${k.id}" ${t.child_id === k.id ? 'selected' : ''}>${esc(k.display_name)}</option>`).join('')}</select>` : ''}
+    <label class="switch"><input type="checkbox" id="photo" ${t.requires_photo ? 'checked' : ''}> 📷 Потрібне фото-підтвердження</label>
+    <div class="row" style="margin-top:18px">${taskId ? `<button class="btn red" id="del">Видалити</button>` : `<button class="btn ghost" data-close>Скасувати</button>`}
+    <button class="btn gold" id="save">Зберегти</button></div>`, m => {
+    const drawReqs = () => { m.querySelector('#reqs').innerHTML = t.requirements.map((r, i) =>
+      `<div class="req-edit"><div>${esc(r)}</div><button type="button" data-up="${i}" title="Вище">↑</button><button type="button" data-rm="${i}" title="Видалити">✕</button></div>`).join(''); };
+    const addReq = () => { const inp = m.querySelector('#req-in'), v = inp.value.trim(); if (!v) return; t.requirements.push(v); inp.value = ''; drawReqs(); inp.focus(); };
+    m.querySelector('#req-add').onclick = addReq;
+    m.querySelector('#req-in').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addReq(); } };
+    m.querySelector('#reqs').onclick = e => {
+      const rm = e.target.closest('[data-rm]'), up = e.target.closest('[data-up]');
+      if (rm) t.requirements.splice(+rm.dataset.rm, 1);
+      if (up && +up.dataset.up > 0) { const i = +up.dataset.up; [t.requirements[i - 1], t.requirements[i]] = [t.requirements[i], t.requirements[i - 1]]; }
+      drawReqs();
+    };
+    drawReqs();
+    const drawEx = (src) => {
+      m.querySelector('#ex-pv').innerHTML = src ? `<img src="${esc(src)}" alt="приклад">` : '🖼️<br>Додати фото-приклад (за бажанням)';
+      m.querySelector('#ex-del').style.display = src ? '' : 'none';
+    };
+    drawEx(t.example_photo_path && S.urls[t.example_photo_path]);
+    m.querySelector('#ex-file').onchange = e => { const f = e.target.files[0]; if (!f) return; t.example_file = f; drawEx(URL.createObjectURL(f)); };
+    m.querySelector('#ex-del').onclick = () => { t.example_file = null; t.example_photo_path = null; m.querySelector('#ex-file').value = ''; drawEx(null); };
+    m.querySelector('#emo').onclick = e => { const b = e.target.closest('[data-e]'); if (b) m.querySelector('#emoji').value = b.dataset.e; };
+    m.querySelectorAll('.stepper button').forEach(b => b.onclick = () => { t.points = Math.max(1, Math.min(100, t.points + +b.dataset.d)); m.querySelector('#pts').textContent = t.points; });
+    m.querySelector('#days').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const v = +b.dataset.d;
+      t.days = t.days.includes(v) ? t.days.filter(x => x !== v) : [...t.days, v]; b.classList.toggle('on'); };
+    m.querySelector('#save').onclick = async e => {
+      t.title = m.querySelector('#title').value.trim(); t.emoji = m.querySelector('#emoji').value.trim() || '⭐';
+      t.requires_photo = m.querySelector('#photo').checked; t.child_id = m.querySelector('#child')?.value || null;
+      const pendingReq = m.querySelector('#req-in').value.trim(); if (pendingReq) t.requirements.push(pendingReq);
+      if (!t.title) return toast('Вкажіть назву'); if (!t.days.length) return toast('Виберіть хоча б один день');
+      e.target.disabled = true;
+      try { await act(() => api.saveTask(t), 'Задачу збережено'); closeModal(); } catch { e.target.disabled = false; }
+    };
+    m.querySelector('#del')?.addEventListener('click', async () => {
+      if (!confirm('Видалити задачу? Історія нушиків залишиться.')) return;
+      try { await act(() => api.archiveTask(taskId), 'Задачу видалено'); closeModal(); } catch {}
+    });
+  });
+}
+
+function modalAdjust(childId, sign){
+  const k = member(childId); let amount = sign > 0 ? 2 : 2;
+  const reasons = sign > 0 ? ['Молодець! 🌟','Допомогла по дому','Гарна оцінка','Просто так ❤️'] : ['Не прибрала','Сварка','Не виконала обіцянку','Погана поведінка'];
+  openModal(`
+    <h2>${sign > 0 ? '🎁 Додати нушики' : '⚠️ Зняти нушики'} — ${esc(k.display_name)}</h2>
+    <div class="stepper" style="justify-content:center;margin-top:10px"><button type="button" data-d="-1">−</button><div class="v" id="v" style="color:${sign > 0 ? 'var(--green)' : 'var(--red)'}">${sign > 0 ? '+' : '−'}${amount}</div><button type="button" data-d="1">+</button></div>
+    <label class="f">Причина</label><input class="in" id="reason" maxlength="100" placeholder="За що?">
+    <div class="quick">${reasons.map(r => `<button type="button">${esc(r)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:18px"><button class="btn ghost" data-close>Скасувати</button><button class="btn ${sign > 0 ? 'green' : 'red'}" id="go">${sign > 0 ? 'Додати' : 'Зняти'}</button></div>`, m => {
+    m.querySelectorAll('.stepper button').forEach(b => b.onclick = () => { amount = Math.max(1, Math.min(500, amount + +b.dataset.d)); m.querySelector('#v').textContent = (sign > 0 ? '+' : '−') + amount; });
+    m.querySelector('.quick').onclick = e => { if (e.target.tagName === 'BUTTON') m.querySelector('#reason').value = e.target.textContent; };
+    m.querySelector('#go').onclick = async e => {
+      const reason = m.querySelector('#reason').value.trim();
+      if (sign < 0 && !reason) return toast('Вкажіть причину — дитина її побачить');
+      e.target.disabled = true;
+      try {
+        const id = await act(() => api.adjustPoints(childId, sign * amount, reason || 'Бонус'), `${k.display_name}: ${sign > 0 ? '+' : '−'}${fmt(amount)}`);
+        closeModal();
+        api.notify('points_adjusted', id, {title: sign > 0 ? '🎉 Тобі бонус!' : 'Знято нушики', body:`${sign > 0 ? '+' : '−'}${fmt(amount)} · ${reason || 'Бонус'}`});
+      } catch { e.target.disabled = false; }
+    };
+  });
+}
+
+function modalExchange(){
+  const cid = me().id, avail = balance(cid) - pendingExchange(cid), f = fam();
+  let p = Math.min(avail, Number(f.rate_points));
+  openModal(`
+    <h2>💸 Обміняти нушики</h2>
+    <div class="hint">Можна обміняти до ${fmt(avail)}. Курс: ${fmt(f.rate_points)} = ${money(f.rate_uah)}</div>
+    <div class="stepper" style="justify-content:center;margin-top:16px"><button type="button" data-d="-1">−</button><div class="v" id="v">${p}</div><button type="button" data-d="1">+</button></div>
+    <input type="range" id="rng" min="1" max="${avail}" value="${p}" style="width:100%;margin-top:12px;accent-color:var(--gold-d)">
+    <div style="text-align:center;font-size:22px;font-weight:900;margin-top:10px" id="uah">= ${money(toUah(p, f))}</div>
+    <div class="row" style="margin-top:18px"><button class="btn ghost" data-close>Скасувати</button><button class="btn gold" id="go">Попросити гроші</button></div>`, m => {
+    const set = v => { p = Math.max(1, Math.min(avail, v)); m.querySelector('#v').textContent = p; m.querySelector('#rng').value = p; m.querySelector('#uah').textContent = '= ' + money(toUah(p, f)); };
+    m.querySelectorAll('.stepper button').forEach(b => b.onclick = () => set(p + +b.dataset.d));
+    m.querySelector('#rng').oninput = e => set(+e.target.value);
+    m.querySelector('#go').onclick = async e => {
+      e.target.disabled = true;
+      try {
+        const id = await act(() => api.requestExchange(p), 'Запит надіслано батькам 💌');
+        closeModal();
+        api.notify('exchange', id, {title:`${me().display_name} хоче обміняти нушики`, body:`${fmt(p)} → ${money(toUah(p, f))}`});
+      } catch { e.target.disabled = false; }
+    };
+  });
+}
+
+/* ============================================================
+   СПОВІЩЕННЯ (Web Push)
+   ============================================================ */
+function b64ToU8(b64){ const p = '='.repeat((4 - b64.length % 4) % 4); const s = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+async function enablePush(){
+  if (!CFG.vapidPublicKey) return toast('Не заданий vapidPublicKey у налаштуваннях');
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { render(); return toast('Сповіщення не дозволено'); }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToU8(CFG.vapidPublicKey)});
+    await api.savePushSubscription(sub.toJSON());
+    toast('🔔 Сповіщення увімкнено'); render();
+  } catch (e) { toast('⚠️ ' + errText(e)); console.error(e); }
+}
+
+/* ============================================================
+   ОБРОБКА НАТИСКАНЬ
+   ============================================================ */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-a]'); if (!el || el.closest('.modal')) return;
+  const a = el.dataset.a, v = el.dataset.v;
+  switch (a){
+    case 'tab': S.tab = v; render(); scrollTo(0, 0); break;
+    case 'refresh': await refresh(); toast('Оновлено'); break;
+    case 'switch-role': api.switchRole(); S.s = await api.session(); S.tab = null; render(); break;
+    case 'demo-reset': if (confirm('Скинути всі демо-дані?')) { api.reset(); await boot(); } break;
+    case 'auth-mode': S.authMode = v; S.err = ''; render(); break;
+    case 'onb-mode': S.onbMode = v; S.err = ''; render(); break;
+    case 'logout': await api.signOut(); S.s = null; S.d = null; render(); break;
+    case 'do-task': modalDoTask(v); break;
+    case 'task-info': modalTaskInfo(v); break;
+    case 'exchange': modalExchange(); break;
+    case 'task-new': modalTask(null); break;
+    case 'task-edit': modalTask(v); break;
+    case 'adjust': modalAdjust(v, +el.dataset.sign); break;
+    case 'zoom': openModal(`<img src="${esc(v)}" style="width:100%;border-radius:14px"><button class="btn ghost block" style="margin-top:12px" data-close>Закрити</button>`); break;
+    case 'c-ok': case 'c-no': {
+      const ok = a === 'c-ok', c = S.d.completions.find(x => x.id === v), t = taskById(c.task_id);
+      el.disabled = true;
+      try { await act(() => api.reviewCompletion(v, ok), ok ? `Зараховано +${fmt(c.points)}` : 'Відправлено на доопрацювання');
+        api.notify('completion_reviewed', v, {title: ok ? '✅ Задачу зараховано!' : '↩️ Треба переробити', body:`${t?.emoji || ''} ${t?.title || ''}${ok ? ` · +${fmt(c.points)}` : ''}`}); } catch { el.disabled = false; }
+      break; }
+    case 'ex-ok': case 'ex-no': {
+      const ok = a === 'ex-ok', x = S.d.exchanges.find(y => y.id === v);
+      el.disabled = true;
+      try { await act(() => api.reviewExchange(v, ok), ok ? `Обмін підтверджено: ${money(x.uah)}` : 'Запит відхилено');
+        api.notify('exchange_reviewed', v, {title: ok ? '💸 Гроші твої!' : 'Обмін відхилено', body:`${fmt(x.points)} → ${money(x.uah)}`}); } catch { el.disabled = false; }
+      break; }
+    case 'save-rate': {
+      const rp = +document.getElementById('rate-p').value, ru = +document.getElementById('rate-u').value;
+      if (!(rp >= 1) || !(ru >= 0)) return toast('Перевірте курс');
+      try { await act(() => api.updateFamily({rate_points:rp, rate_uah:ru}), 'Курс збережено'); S.s = await api.session(); render(); } catch {}
+      break; }
+    case 'new-code': if (confirm('Старий код перестане працювати. Продовжити?')) { try { await act(() => api.regenerateCode(), 'Новий код створено'); S.s = await api.session(); render(); } catch {} } break;
+    case 'push': enablePush(); break;
+  }
+});
+
+/* ============================================================
+   ЗАПУСК
+   ============================================================ */
+async function boot(){
+  try {
+    S.s = await api.session();
+    if (S.s?.profile) await refresh(); else render();
+  } catch (e) { app.innerHTML = `<div class="wrap center"><div class="card"><b>Не вдалося підключитися</b><div class="err">${esc(errText(e))}</div><button class="btn block" style="margin-top:12px" onclick="location.reload()">Спробувати ще раз</button></div></div>`; }
+}
+(async () => {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  try { await api.init(); } catch (e) { app.innerHTML = `<div class="wrap center"><div class="card err">Не вдалося завантажити: ${esc(errText(e))}</div></div>`; return; }
+  if (!DEMO) api.sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { S.s = null; S.d = null; render(); } });
+  await boot();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.s?.profile) refresh(true); });
+  setInterval(() => { if (document.visibilityState === 'visible' && S.s?.profile && !modalRoot.innerHTML) refresh(true); }, 60000);
+})();
+</script>
+</body>
+</html>
