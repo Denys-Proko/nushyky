@@ -182,6 +182,19 @@ input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--gold)}
 @keyframes goatwig{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 .fx-conf{position:absolute;left:50%;top:50%;font-size:22px;animation:conf 1.4s ease-out forwards}
 @keyframes conf{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1.1)}}
+/* аватар */
+.ava{display:inline-grid;place-items:center;border-radius:50%;position:relative;vertical-align:middle;flex:none;line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.ava .acc{position:absolute;font-style:normal;font-size:.55em;line-height:1}
+.ava .acc.top{top:-.32em;left:50%;transform:translateX(-50%) rotate(-8deg)}
+.ava .acc.face{top:44%;left:50%;transform:translate(-50%,-50%);font-size:.52em}
+.ava .acc.corner{top:-.12em;right:-.18em}
+.ava .acc.side{bottom:-.05em;right:-.2em}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pick button{border:2px solid transparent;background:var(--bg);border-radius:14px;width:48px;height:48px;font-size:26px;cursor:pointer;display:grid;place-items:center;padding:0}
+.pick button.on{border-color:var(--gold-d);background:#FFF1C9}
+.pick.colors button{border-radius:50%;width:40px;height:40px;border:2px solid var(--line)}
+#pv{position:sticky;top:-18px;background:var(--card);z-index:3;padding:8px 0}
+.pick.colors button.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--gold-d)}
 /* подарунок */
 .gift-card{background:linear-gradient(135deg,#FFE3EC,#FFF1C9);border:2px dashed #FF8FA8}
 .gift-box{font-size:34px;animation:giftwig 1.6s ease-in-out infinite}
@@ -290,6 +303,17 @@ const CAT_SVG = `<svg viewBox="0 0 140 112" aria-hidden="true">
   <path d="M86 57h-12M86 61l-11 3M126 57h12M126 61l11 3" stroke="#7A5A3A" stroke-width="1.4" stroke-linecap="round"/>
 </svg>`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
+// ---------- аватари ----------
+const AV_BASES = ['👧','🧒','👦','👩','👨','🐱','🐐','🦄','🦊','🐰','🐼','🐻','🐨','🐯','🦁','🐶','🐹','🐸','🦖','🐙','🦋','🧚','🧜‍♀️','🐧'];
+const AV_ACC = {'':'none','👑':'top','🎀':'top','🎩':'top','🧢':'top','🌸':'top','🎧':'top','🕶️':'face','👓':'face','⭐':'corner','💖':'corner','🌈':'corner','✨':'corner','🍓':'side','🎈':'side','🪄':'side'};
+const AV_BG = ['#FFE08A','#FFC2D1','#C9E7FF','#CDEFC4','#E3D4FF','#FFD6A5','#B8F2E6','#FFFFFF'];
+function avatarHTML(m, size = 28){
+  const a = m && m.avatar;
+  if (!a || !AV_BASES.includes(a.base)) return `<span class="ava" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .8)}px;box-shadow:none">${esc(m?.emoji || '🙂')}</span>`;
+  const bg = AV_BG.includes(a.bg) ? a.bg : AV_BG[0];
+  const pos = AV_ACC[a.acc];
+  return `<span class="ava" style="width:${size}px;height:${size}px;background:${bg};font-size:${Math.round(size * .62)}px">${a.base}${a.acc && pos && pos !== 'none' ? `<i class="acc ${pos}">${a.acc}</i>` : ''}</span>`;
+}
 function fxLayer(){ let l = document.getElementById('fx'); if (!l){ l = document.createElement('div'); l.id = 'fx'; document.body.appendChild(l); } return l; }
 
 let AC = null;
@@ -344,7 +368,7 @@ function fxGift(g, from){
   const layer = fxLayer();
   const wrap = document.createElement('div');
   wrap.innerHTML = `<div class="fx-dim"></div><div class="fx-gift">
-    <div class="fx-bubble">Мрр! Тобі подарунок від ${esc(from?.emoji || '')} ${esc(from?.display_name || 'батьків')}!<b>+${fmt(g.amount)}</b>${g.reason ? esc(g.reason) : ''}</div>
+    <div class="fx-bubble">Мрр! Тобі подарунок від ${avatarHTML(from, 26)} ${esc(from?.display_name || 'батьків')}!<b>+${fmt(g.amount)}</b>${g.reason ? esc(g.reason) : ''}</div>
     <div class="fx-gcat">${CAT_SVG}</div><div class="fx-present">${GIFT_SVG}</div></div>`;
   layer.appendChild(wrap);
   const cat = wrap.querySelector('.fx-gcat');
@@ -462,6 +486,7 @@ class LocalApi {
       this.db.ledger.push({id:newId(), family_id:'f1', child_id:c.child_id, amount:c.points, kind:'task', reason:t?.title, ref_id:id, created_by:this.db.me, created_at:new Date().toISOString()}); }
     this.save_();
   }
+  async updateProfile(p){ Object.assign(this.me_(), p); this.save_(); }
   async sendGift(childId, amount, reason){
     const id = newId();
     this.db.gifts.push({id, family_id:'f1', child_id:childId, from_id:this.db.me, amount, reason: reason || null, created_at:new Date().toISOString(), opened_at:null});
@@ -572,6 +597,7 @@ class SupabaseApi {
     return this.rpc('submit_completion', {p_task:taskId, p_date:date, p_photo:path, p_note:note || null});
   }
   reviewCompletion(id, ok){ return this.rpc('review_completion', {p_id:id, p_approve:ok}); }
+  updateProfile(p){ return this.rpc('update_my_profile', {p_display_name:p.display_name, p_emoji:p.emoji, p_avatar:p.avatar}); }
   sendGift(childId, amount, reason){ return this.rpc('send_gift', {p_child:childId, p_amount:amount, p_reason:reason || null}); }
   openGift(id){ return this.rpc('open_gift', {p_id:id}); }
   adjustPoints(childId, amount, reason){ return this.rpc('adjust_points', {p_child:childId, p_amount:amount, p_reason:reason}); }
@@ -665,7 +691,7 @@ function render(){
   const body = {review:viewReview, kids:viewKids, tasks:viewTasks, settings:viewSettings, today:viewToday, wallet:viewWallet}[S.tab]();
   app.innerHTML = `
     <header class="top"><div class="wrap">
-      <div class="brand">${COIN(30, 'wiggle')} Нушики <small>${esc(me().emoji)} ${esc(me().display_name)}</small></div>
+      <div class="brand">${COIN(30, 'wiggle')} Нушики <small data-a="tab" data-v="settings" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">${avatarHTML(me(), 30)} ${esc(me().display_name)}</small></div>
       <button class="iconbtn" data-a="refresh" title="Оновити">🔄</button>
     </div>
     ${DEMO ? `<div class="wrap"><div class="demo"><b>Демо-режим · ви: ${parent ? 'батьки' : 'дитина'}</b><button data-a="switch-role">Перемкнути на ${parent ? 'дитину' : 'батьків'}</button></div></div>` : ''}
@@ -703,7 +729,7 @@ function giftCards(cid){
   return gs.map(g => { const f = member(g.from_id); return `
     <div class="card gift-card" style="margin-top:12px"><div class="task">
       <div class="em gift-box" style="background:#fff">🎁</div>
-      <div class="t"><b>Подарунок від ${esc(f?.emoji || '')} ${esc(f?.display_name || 'батьків')}!</b>
+      <div class="t"><b>Подарунок від ${avatarHTML(f, 22)} ${esc(f?.display_name || 'батьків')}!</b>
         <span>${g.reason ? `«${esc(g.reason)}» · ` : ''}Що ж там усередині? 🤔</span></div>
       <button class="btn gold sm" data-a="open-gift" data-v="${g.id}">Відкрити</button></div></div>`; }).join('');
 }
@@ -802,13 +828,13 @@ function viewReview(){
   if (!comps.length && !exs.length) return `<h2>Перевірка</h2><div class="card empty"><div class="big">🎉</div>Усе перевірено. Нові виконані задачі з’являться тут, і вам прийде сповіщення.</div>${recentDone()}`;
   return `
     ${exs.length ? `<h2>Запити на гроші</h2>` + exs.map(x => { const k = member(x.child_id); return `
-      <div class="card"><div class="task"><div class="em">${esc(k?.emoji)}</div>
+      <div class="card"><div class="task"><div class="em">${avatarHTML(k, 44)}</div>
         <div class="t"><b>${esc(k?.display_name)} хоче обміняти ${fmt(x.points)}</b><span>на ${money(x.uah)} · баланс ${fmt(balance(x.child_id))} · ${when(x.created_at)}</span></div></div>
         <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-a="ex-no" data-v="${x.id}">Відхилити</button>
         <button class="btn green sm" data-a="ex-ok" data-v="${x.id}">💸 Видав ${money(x.uah)}</button></div></div>`; }).join('') : ''}
     ${comps.length ? `<h2>Виконані задачі</h2>` + comps.map(c => { const k = member(c.child_id), t = taskById(c.task_id); return `
       <div class="card"><div class="task"><div class="em">${esc(t?.emoji || '⭐')}</div>
-        <div class="t"><b>${esc(t?.title || 'Задача')}</b><span>${esc(k?.emoji)} ${esc(k?.display_name)} · ${c.for_date === dayStr() ? 'сьогодні' : esc(c.for_date)} · ${when(c.created_at)}</span></div>
+        <div class="t"><b>${esc(t?.title || 'Задача')}</b><span>${avatarHTML(k, 20)} ${esc(k?.display_name)} · ${c.for_date === dayStr() ? 'сьогодні' : esc(c.for_date)} · ${when(c.created_at)}</span></div>
         <div class="pts">+${c.points}</div></div>
         ${reviewPhotos(c, t)}
         ${(t?.requirements || []).length ? `<ul class="reqs" style="margin-top:6px">${t.requirements.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
@@ -846,7 +872,7 @@ function viewKids(){
     const sent = list.filter(t => ['approved','pending'].includes(compFor(t, k.id, today)?.status)).length;
     return `
     <div class="balance" style="margin-top:14px">
-      <div class="lbl">${esc(k.emoji)} ${esc(k.display_name)}</div>
+      <div class="lbl" style="display:flex;align-items:center;gap:8px">${avatarHTML(k, 36)} ${esc(k.display_name)}</div>
       <div class="num">${COIN(50, 'wiggle')} ${bal}</div>
       <div class="sub">${nush(bal)} ≈ ${money(toUah(bal, fam()))}</div>
       ${list.length ? `<div class="progress"><i style="width:${Math.round(sent / list.length * 100)}%"></i></div><div class="sub" style="margin-top:6px;font-size:13px">Сьогодні: ${sent} з ${list.length}</div>` : ''}
@@ -889,6 +915,9 @@ function viewSettings(){
   else pushBlock = `<button class="btn gold block" data-a="push">🔔 Увімкнути сповіщення</button>`;
 
   return `<h2>Налаштування</h2>
+    <div class="card" style="display:flex;align-items:center;gap:14px">${avatarHTML(me(), 72)}
+      <div style="flex:1;min-width:0"><b>Мій аватар</b><div class="hint" style="margin-top:2px">${esc(me().display_name)}</div></div>
+      <button class="btn gold sm" data-a="avatar">✏️ Змінити</button></div>
     <div class="card"><b>🔔 Сповіщення</b><div class="hint" style="margin-bottom:10px">${parent ? 'Коли дитина виконує задачу або просить обміняти нушики.' : 'Коли батьки перевірять задачу або змінять нушики.'}</div>${pushBlock}</div>
     ${reminderCard(f, parent)}
     <div class="card"><b>💱 Курс обміну</b>
@@ -899,7 +928,7 @@ function viewSettings(){
       : `<div style="margin-top:6px">${fmt(f.rate_points)} = ${money(f.rate_uah)}</div>`}
     </div>
     <div class="card"><b>👨‍👩‍👧 ${esc(f.name)}</b>
-      <div class="list" style="margin-top:6px">${S.d.members.map(m => `<div class="item"><div style="font-size:22px">${esc(m.emoji)}</div><div class="t"><b>${esc(m.display_name)}</b><small>${m.role === 'parent' ? 'батьки' : 'дитина'}</small></div></div>`).join('')}</div>
+      <div class="list" style="margin-top:6px">${S.d.members.map(m => `<div class="item"><div>${avatarHTML(m, 36)}</div><div class="t"><b>${esc(m.display_name)}</b><small>${m.role === 'parent' ? 'батьки' : 'дитина'}</small></div></div>`).join('')}</div>
       ${parent ? `<div class="hint">Код для приєднання (дитина або другий з батьків):</div><div class="code" style="margin-top:6px">${esc(f.join_code)}</div>
       <button class="btn ghost sm" style="margin-top:8px" data-a="new-code">Згенерувати новий код</button>` : ''}
     </div>
@@ -1167,6 +1196,41 @@ function modalAdjust(childId, sign){
   });
 }
 
+function modalAvatar(){
+  const cur = me(), a = {base: cur.avatar?.base || (AV_BASES.includes(cur.emoji) ? cur.emoji : AV_BASES[0]),
+    acc: cur.avatar?.acc || '', bg: cur.avatar?.bg || AV_BG[0]};
+  let name = cur.display_name;
+  const grid = (key, items, cls = '') => `<div class="pick ${cls}" data-k="${key}">${items.map(v => cls === 'colors'
+    ? `<button type="button" data-v="${v}" style="background:${v}" aria-label="колір"></button>`
+    : `<button type="button" data-v="${esc(v)}">${v || '🚫'}</button>`).join('')}</div>`;
+  openModal(`
+    <h2>🎨 Мій аватар</h2>
+    <div style="display:flex;justify-content:center;margin:6px 0 4px" id="pv"></div>
+    <label class="f">Ім’я</label><input class="in" id="nm" maxlength="30" value="${esc(name)}">
+    <label class="f">Хто я</label>${grid('base', AV_BASES)}
+    <label class="f">Прикраса</label>${grid('acc', Object.keys(AV_ACC))}
+    <label class="f">Колір фону</label>${grid('bg', AV_BG, 'colors')}
+    <div class="row" style="margin-top:12px"><button class="btn ghost" id="rnd">🎲 Випадковий</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Скасувати</button><button class="btn gold" id="save">Зберегти</button></div>`, m => {
+    const draw = () => {
+      m.querySelector('#pv').innerHTML = avatarHTML({avatar: a}, 120);
+      m.querySelectorAll('.pick').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === a[g.dataset.k])));
+    };
+    m.querySelectorAll('.pick').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; a[g.dataset.k] = b.dataset.v; draw(); });
+    m.querySelector('#rnd').onclick = () => { a.base = pick(AV_BASES); a.acc = pick(Object.keys(AV_ACC)); a.bg = pick(AV_BG); draw(); };
+    draw();
+    m.querySelector('#save').onclick = async e => {
+      name = m.querySelector('#nm').value.trim();
+      if (!name) return toast('Вкажи ім’я');
+      e.target.disabled = true;
+      try {
+        await act(() => api.updateProfile({display_name: name, emoji: a.base, avatar: {...a}}), 'Аватар збережено ✨');
+        S.s = await api.session(); closeModal(); render();
+      } catch { e.target.disabled = false; }
+    };
+  });
+}
+
 function modalExchange(){
   const cid = me().id, avail = balance(cid) - pendingExchange(cid), f = fam();
   let p = Math.min(avail, Number(f.rate_points));
@@ -1239,6 +1303,7 @@ document.addEventListener('click', async e => {
       setTimeout(async () => { await refresh(); toast(`+${fmt(g.amount)} у твоїй скарбничці! 🎉`); }, 4700);
       break; }
     case 'task-info': modalTaskInfo(v); break;
+    case 'avatar': modalAvatar(); break;
     case 'exchange': modalExchange(); break;
     case 'task-new': modalTask(null); break;
     case 'task-new-once': modalTask(null, true); break;
