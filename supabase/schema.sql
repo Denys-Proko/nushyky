@@ -275,7 +275,10 @@ revoke execute on function public.require_parent()   from public, anon;
 revoke execute on function public.require_child()    from public, anon;
 
 -- ---------- Права для застосунку (незалежно від налаштувань Data API проєкту) ----------
-grant usage on schema public to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;      -- для Edge Functions
+grant all on all routines in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
 grant select on public.families, public.profiles, public.tasks, public.completions, public.ledger, public.exchanges to authenticated;
 grant insert, update on public.tasks to authenticated;
 grant update on public.families to authenticated;

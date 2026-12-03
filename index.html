@@ -143,10 +143,17 @@ input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--gold)}
 .req-edit div{flex:1;background:var(--bg);border-radius:10px;padding:9px 12px;font-size:15px}
 .req-edit button{border:0;background:var(--bg);border-radius:10px;width:40px;height:40px;font-size:16px;cursor:pointer}
 .info-link{background:none;border:0;padding:0;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer}
+.coin{display:inline-block;vertical-align:middle;flex:none;overflow:visible}
+.balance .coin{filter:drop-shadow(0 3px 0 rgba(58,35,0,.18))}
+.wiggle{animation:wig 3s ease-in-out infinite;transform-origin:50% 60%}
+.bounce{animation:bnc 1.2s ease-in-out infinite}
+@keyframes wig{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-12deg)}90%{transform:rotate(10deg)}95%{transform:rotate(-6deg)}}
+@keyframes bnc{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.wiggle,.bounce,.spin{animation:none}}
 </style>
 </head>
 <body>
-<div id="app"><div class="center"><div class="logo"><span class="spin">🪙</span></div></div></div>
+<div id="app"><div class="center"><div class="logo"><svg class="coin bounce" width="72" height="72" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="52" r="46" fill="#E8890C"/><circle cx="50" cy="48" r="46" fill="#FFB627"/><circle cx="50" cy="48" r="39" fill="#FFCF4A"/><path d="M22 30a32 32 0 0 1 20-17" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/><path d="M41 31C38 21 32 15 25 13c4 6 7 13 9 21z" fill="#D9B48A" stroke="#6B4A2B" stroke-width="2" stroke-linejoin="round"/><path d="M59 31c3-10 9-16 16-18-4 6-7 13-9 21z" fill="#D9B48A" stroke="#6B4A2B" stroke-width="2" stroke-linejoin="round"/><g transform="rotate(-28 24 46)"><ellipse cx="24" cy="46" rx="12" ry="6" fill="#FFFDF8" stroke="#3A2300" stroke-width="2.2"/><ellipse cx="23" cy="46" rx="7" ry="3" fill="#FFB3A8"/></g><g transform="rotate(28 76 46)"><ellipse cx="76" cy="46" rx="12" ry="6" fill="#FFFDF8" stroke="#3A2300" stroke-width="2.2"/><ellipse cx="77" cy="46" rx="7" ry="3" fill="#FFB3A8"/></g><path d="M50 28c12 0 20 9 20 21 0 9-3 16-8 21-3 3-7 5-12 5s-9-2-12-5c-5-5-8-12-8-21 0-12 8-21 20-21z" fill="#FFFDF8" stroke="#3A2300" stroke-width="2.4"/><path d="M44 30c2-5 5-6 6-3 1-3 4-2 6 3" fill="#FFFDF8" stroke="#3A2300" stroke-width="2" stroke-linecap="round"/><path d="M45 73c1 8 3 12 5 14 2-2 4-6 5-14" fill="#FFFDF8" stroke="#3A2300" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="50" cy="63" rx="12" ry="8.5" fill="#FFD9CF"/><ellipse cx="42" cy="46" rx="4" ry="5" fill="#3A2300"/><ellipse cx="58" cy="46" rx="4" ry="5" fill="#3A2300"/><circle cx="43.4" cy="44" r="1.6" fill="#fff"/><circle cx="59.4" cy="44" r="1.6" fill="#fff"/><ellipse cx="46" cy="60.5" rx="1.8" ry="2.4" fill="#7A2E12"/><ellipse cx="54" cy="60.5" rx="1.8" ry="2.4" fill="#7A2E12"/><path d="M44 66q6 5 12 0" fill="none" stroke="#3A2300" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="35" cy="56" rx="4.5" ry="3" fill="#FF8A7A" opacity=".7"/><ellipse cx="65" cy="56" rx="4.5" ry="3" fill="#FF8A7A" opacity=".7"/><path d="M86 8l2.4 6L94 16.4 88.4 18.8 86 25l-2.4-6.2L78 16.4l5.6-2.4z" fill="#fff" stroke="#FFB627" stroke-width="1.5"/></svg></div></div></div>
 <div id="toast"></div>
 <div id="modal-root"></div>
 
@@ -159,6 +166,7 @@ const CFG = window.NUSHYKY_CONFIG || {};
 const DEMO = !(CFG.supabaseUrl && CFG.supabaseAnonKey);
 
 /* ---------- утиліти ---------- */
+const COIN = (s = 24, cls = '') => `<svg class="coin ${cls}" width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="52" r="46" fill="#E8890C"/><circle cx="50" cy="48" r="46" fill="#FFB627"/><circle cx="50" cy="48" r="39" fill="#FFCF4A"/><path d="M22 30a32 32 0 0 1 20-17" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/><path d="M41 31C38 21 32 15 25 13c4 6 7 13 9 21z" fill="#D9B48A" stroke="#6B4A2B" stroke-width="2" stroke-linejoin="round"/><path d="M59 31c3-10 9-16 16-18-4 6-7 13-9 21z" fill="#D9B48A" stroke="#6B4A2B" stroke-width="2" stroke-linejoin="round"/><g transform="rotate(-28 24 46)"><ellipse cx="24" cy="46" rx="12" ry="6" fill="#FFFDF8" stroke="#3A2300" stroke-width="2.2"/><ellipse cx="23" cy="46" rx="7" ry="3" fill="#FFB3A8"/></g><g transform="rotate(28 76 46)"><ellipse cx="76" cy="46" rx="12" ry="6" fill="#FFFDF8" stroke="#3A2300" stroke-width="2.2"/><ellipse cx="77" cy="46" rx="7" ry="3" fill="#FFB3A8"/></g><path d="M50 28c12 0 20 9 20 21 0 9-3 16-8 21-3 3-7 5-12 5s-9-2-12-5c-5-5-8-12-8-21 0-12 8-21 20-21z" fill="#FFFDF8" stroke="#3A2300" stroke-width="2.4"/><path d="M44 30c2-5 5-6 6-3 1-3 4-2 6 3" fill="#FFFDF8" stroke="#3A2300" stroke-width="2" stroke-linecap="round"/><path d="M45 73c1 8 3 12 5 14 2-2 4-6 5-14" fill="#FFFDF8" stroke="#3A2300" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="50" cy="63" rx="12" ry="8.5" fill="#FFD9CF"/><ellipse cx="42" cy="46" rx="4" ry="5" fill="#3A2300"/><ellipse cx="58" cy="46" rx="4" ry="5" fill="#3A2300"/><circle cx="43.4" cy="44" r="1.6" fill="#fff"/><circle cx="59.4" cy="44" r="1.6" fill="#fff"/><ellipse cx="46" cy="60.5" rx="1.8" ry="2.4" fill="#7A2E12"/><ellipse cx="54" cy="60.5" rx="1.8" ry="2.4" fill="#7A2E12"/><path d="M44 66q6 5 12 0" fill="none" stroke="#3A2300" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="35" cy="56" rx="4.5" ry="3" fill="#FF8A7A" opacity=".7"/><ellipse cx="65" cy="56" rx="4.5" ry="3" fill="#FF8A7A" opacity=".7"/><path d="M86 8l2.4 6L94 16.4 88.4 18.8 86 25l-2.4-6.2L78 16.4l5.6-2.4z" fill="#fff" stroke="#FFB627" stroke-width="1.5"/></svg>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
 const dayStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -217,7 +225,7 @@ class LocalApi {
   save_(){ try { localStorage.setItem(this.key, JSON.stringify(this.db)); } catch (e) { console.warn('demo save', e); } }
   seed_(){
     const now = Date.now(), ago = h => new Date(now - h * 3600e3).toISOString();
-    const fam = {id:'f1', name:'Наша сім’я', join_code:'DEMO42', rate_points:10, rate_uah:20};
+    const fam = {id:'f1', name:'Наша сім’я', join_code:'DEMO42', rate_points:10, rate_uah:20, reminder_enabled:true, reminder_hour:19};
     const members = [
       {id:'p1', family_id:'f1', role:'parent', display_name:'Тато', emoji:'👨'},
       {id:'c1', family_id:'f1', role:'child', display_name:'Донечка', emoji:'👧'},
@@ -445,18 +453,18 @@ function render(){
   closeModalIfStale();
   if (!S.s) return renderAuth();
   if (!S.s.profile) return renderOnboarding();
-  if (!S.d) { app.innerHTML = `<div class="center"><div class="logo"><span class="spin">🪙</span></div></div>`; return; }
+  if (!S.d) { app.innerHTML = `<div class="center"><div class="logo">${COIN(72, 'bounce')}</div></div>`; return; }
   const parent = isParent();
   const tabs = parent
     ? [['review','✅','Перевірка'],['kids','🧒','Діти'],['tasks','📝','Задачі'],['settings','⚙️','Налаштування']]
-    : [['today','☀️','Сьогодні'],['wallet','🪙','Нушики'],['settings','⚙️','Налаштування']];
+    : [['today','☀️','Сьогодні'],['wallet',COIN(26),'Нушики'],['settings','⚙️','Налаштування']];
   if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
   const pendingCount = S.d.completions.filter(c => c.status === 'pending').length + S.d.exchanges.filter(x => x.status === 'pending').length;
 
   const body = {review:viewReview, kids:viewKids, tasks:viewTasks, settings:viewSettings, today:viewToday, wallet:viewWallet}[S.tab]();
   app.innerHTML = `
     <header class="top"><div class="wrap">
-      <div class="brand">🪙 Нушики <small>${esc(me().emoji)} ${esc(me().display_name)}</small></div>
+      <div class="brand">${COIN(30, 'wiggle')} Нушики <small>${esc(me().emoji)} ${esc(me().display_name)}</small></div>
       <button class="iconbtn" data-a="refresh" title="Оновити">🔄</button>
     </div>
     ${DEMO ? `<div class="wrap"><div class="demo"><b>Демо-режим · ви: ${parent ? 'батьки' : 'дитина'}</b><button data-a="switch-role">Перемкнути на ${parent ? 'дитину' : 'батьків'}</button></div></div>` : ''}
@@ -478,7 +486,7 @@ function viewToday(){
   return `
     <div class="balance">
       <div class="lbl">Привіт, ${esc(me().display_name)}! У тебе</div>
-      <div class="num">🪙 ${bal}</div>
+      <div class="num">${COIN(50, 'wiggle')} ${bal}</div>
       <div class="sub">${nush(bal)} ≈ ${money(toUah(bal, fam()))}</div>
       ${list.length ? `<div class="progress"><i style="width:${Math.round(sent / list.length * 100)}%"></i></div>
       <div class="sub" style="margin-top:6px;font-size:13px">Сьогодні зроблено ${sent} з ${list.length}${done < sent ? ` · ${sent - done} чекає перевірки` : ''}</div>` : ''}
@@ -510,7 +518,7 @@ function viewWallet(){
   return `
     <div class="balance">
       <div class="lbl">Мої нушики</div>
-      <div class="num">🪙 ${bal}</div>
+      <div class="num">${COIN(50, 'wiggle')} ${bal}</div>
       <div class="sub">≈ ${money(toUah(bal, fam()))} · курс: ${fmt(fam().rate_points)} = ${money(fam().rate_uah)}</div>
     </div>
     <div style="margin:12px 0"><button class="btn block" data-a="exchange" ${bal - pend <= 0 ? 'disabled' : ''}>💸 Обміняти на гроші</button>
@@ -585,7 +593,7 @@ function viewKids(){
     return `
     <div class="balance" style="margin-top:14px">
       <div class="lbl">${esc(k.emoji)} ${esc(k.display_name)}</div>
-      <div class="num">🪙 ${bal}</div>
+      <div class="num">${COIN(50, 'wiggle')} ${bal}</div>
       <div class="sub">${nush(bal)} ≈ ${money(toUah(bal, fam()))}</div>
       ${list.length ? `<div class="progress"><i style="width:${Math.round(sent / list.length * 100)}%"></i></div><div class="sub" style="margin-top:6px;font-size:13px">Сьогодні: ${sent} з ${list.length}</div>` : ''}
     </div>
@@ -624,6 +632,7 @@ function viewSettings(){
 
   return `<h2>Налаштування</h2>
     <div class="card"><b>🔔 Сповіщення</b><div class="hint" style="margin-bottom:10px">${parent ? 'Коли дитина виконує задачу або просить обміняти нушики.' : 'Коли батьки перевірять задачу або змінять нушики.'}</div>${pushBlock}</div>
+    ${reminderCard(f, parent)}
     <div class="card"><b>💱 Курс обміну</b>
       ${parent ? `<div class="row" style="align-items:center;margin-top:10px">
         <input class="in" id="rate-p" type="number" min="1" inputmode="numeric" value="${f.rate_points}"><span style="flex:none;font-weight:800">нушиків =</span>
@@ -643,11 +652,23 @@ function viewSettings(){
     <div class="hint" style="text-align:center;margin:16px 0">Нушики · ${DEMO ? 'демо' : 'Supabase'}</div>`;
 }
 
+function reminderCard(f, parent){
+  const on = f.reminder_enabled !== false, h = f.reminder_hour ?? 19;
+  if (!parent) return `<div class="card"><b>🌙 Вечірнє нагадування</b><div class="hint">${on
+    ? `О ${h}:00 прийде нагадування, якщо якісь задачі на сьогодні ще не зроблені.` : 'Вимкнено батьками.'}</div></div>`;
+  return `<div class="card"><b>🌙 Вечірнє нагадування</b>
+    <div class="hint">Якщо до цієї години дитина не зробила всі задачі на сьогодні, їй прийде сповіщення зі списком того, що лишилось. Не частіше одного разу на день.</div>
+    <label class="switch"><input type="checkbox" id="rem-on" ${on ? 'checked' : ''}> Нагадувати</label>
+    <div class="row" style="align-items:center;margin-top:10px"><span style="flex:none;font-weight:700">О котрій:</span>
+      <select class="in" id="rem-h">${Array.from({length:10}, (_, i) => i + 14).map(x => `<option value="${x}" ${x === h ? 'selected' : ''}>${x}:00</option>`).join('')}</select></div>
+    <button class="btn sm" style="margin-top:10px" data-a="save-reminder">Зберегти</button></div>`;
+}
+
 /* ---------- Вхід / реєстрація ---------- */
 function renderAuth(){
   const up = S.authMode === 'signup';
   app.innerHTML = `<div class="wrap center">
-    <div class="logo">🪙</div><h2 style="text-align:center;font-size:28px;margin:6px 0 18px">Нушики</h2>
+    <div class="logo">${COIN(96, 'bounce')}</div><h2 style="text-align:center;font-size:28px;margin:6px 0 18px">Нушики</h2>
     <div class="card">
       <div class="seg"><button class="${!up ? 'on' : ''}" data-a="auth-mode" data-v="signin">Увійти</button><button class="${up ? 'on' : ''}" data-a="auth-mode" data-v="signup">Реєстрація</button></div>
       <form id="auth-form">
@@ -755,7 +776,7 @@ function modalDoTask(taskId){
       m.querySelector('#pv').innerHTML = `<img src="${u}" alt="">`; sync();
     };
     m.querySelector('#send').onclick = async e => {
-      e.target.disabled = true; e.target.innerHTML = '<span class="spin">🪙</span> Надсилаю…';
+      e.target.disabled = true; e.target.innerHTML = `${COIN(20, 'spin')} Надсилаю…`;
       try {
         const id = await act(() => api.submitCompletion(t.id, dayStr(), file, m.querySelector('#note').value.trim()), 'Надіслано! Батьки перевірять 👍');
         closeModal();
@@ -928,6 +949,10 @@ document.addEventListener('click', async e => {
       const rp = +document.getElementById('rate-p').value, ru = +document.getElementById('rate-u').value;
       if (!(rp >= 1) || !(ru >= 0)) return toast('Перевірте курс');
       try { await act(() => api.updateFamily({rate_points:rp, rate_uah:ru}), 'Курс збережено'); S.s = await api.session(); render(); } catch {}
+      break; }
+    case 'save-reminder': {
+      const patch = {reminder_enabled: document.getElementById('rem-on').checked, reminder_hour: +document.getElementById('rem-h').value};
+      try { await act(() => api.updateFamily(patch), patch.reminder_enabled ? `Нагадування о ${patch.reminder_hour}:00` : 'Нагадування вимкнено'); S.s = await api.session(); render(); } catch {}
       break; }
     case 'new-code': if (confirm('Старий код перестане працювати. Продовжити?')) { try { await act(() => api.regenerateCode(), 'Новий код створено'); S.s = await api.session(); render(); } catch {} } break;
     case 'push': enablePush(); break;
