@@ -41,6 +41,8 @@ create table if not exists public.tasks (
 -- Вимоги до задачі (чекліст) і фото-приклад від батьків
 alter table public.tasks add column if not exists requirements text[] not null default '{}';
 alter table public.tasks add column if not exists example_photo_path text;
+alter table public.tasks add column if not exists once_per_week boolean not null default false;  -- раз на тиждень у будь-який із днів
+alter table public.tasks add column if not exists one_time boolean not null default false;  -- разова: зникає після зарахування
 alter table public.tasks drop constraint if exists tasks_requirements_check;
 alter table public.tasks add constraint tasks_requirements_check check (coalesce(array_length(requirements, 1), 0) <= 20);
 
@@ -179,7 +181,18 @@ begin
   if v_task.requires_photo and coalesce(p_photo, '') = '' then raise exception 'Потрібне фото'; end if;
   if p_photo is not null and split_part(p_photo, '/', 1) <> v_me.family_id::text then raise exception 'Невірний шлях фото'; end if;
   if p_date < current_date - 2 or p_date > current_date + 1 then raise exception 'Невірна дата'; end if;
-
+  if v_task.one_time and exists (
+       select 1 from completions c where c.task_id = p_task and c.child_id = v_me.id and c.for_date <> p_date
+          and c.status in ('pending', 'approved')) then
+    raise exception 'Цю задачу вже надіслано';
+  end if;
+  if v_task.once_per_week and exists (
+       select 1 from completions c
+        where c.task_id = p_task and c.child_id = v_me.id and c.for_date <> p_date
+          and c.status in ('pending', 'approved')
+          and c.for_date between date_trunc('week', p_date)::date and date_trunc('week', p_date)::date + 6) then
+    raise exception 'Цю задачу вже зроблено цього тижня';
+  end if;
   select * into v_old from completions where task_id = p_task and child_id = v_me.id and for_date = p_date for update;
   if v_old.id is not null then
     if v_old.status <> 'rejected' then raise exception 'Вже надіслано'; end if;
@@ -188,7 +201,6 @@ begin
      where id = v_old.id;
     return v_old.id;
   end if;
-
   insert into completions (family_id, task_id, child_id, for_date, photo_path, note, points)
     values (v_me.family_id, p_task, v_me.id, p_date, p_photo, p_note, v_task.points)
     returning id into v_id;
@@ -197,7 +209,7 @@ end $$;
 
 create or replace function public.review_completion(p_id uuid, p_approve boolean)
 returns void language plpgsql security definer set search_path = public as $$
-declare v_me profiles := public.require_parent(); v_c completions; v_title text;
+declare v_me profiles := public.require_parent(); v_c completions; v_task tasks;
 begin
   select * into v_c from completions where id = p_id and family_id = v_me.family_id for update;
   if v_c.id is null then raise exception 'Не знайдено'; end if;
@@ -206,9 +218,10 @@ begin
          reviewed_at = now(), reviewed_by = v_me.id
    where id = p_id;
   if p_approve then
-    select title into v_title from tasks where id = v_c.task_id;
+    select * into v_task from tasks where id = v_c.task_id;
     insert into ledger (family_id, child_id, amount, kind, reason, ref_id, created_by)
-      values (v_me.family_id, v_c.child_id, v_c.points, 'task', v_title, p_id, v_me.id);
+      values (v_me.family_id, v_c.child_id, v_c.points, 'task', v_task.title, p_id, v_me.id);
+    if v_task.one_time then update tasks set active = false where id = v_task.id; end if;  -- разова зникає
   end if;
 end $$;
 
@@ -336,3 +349,97 @@ drop policy if exists "nushyky family upload photos" on storage.objects;
 create policy "nushyky family upload photos" on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = public.my_family()::text
               and (storage.foldername(name))[2] = auth.uid()::text);
+
+
+-- ===== gifts.sql =====
+-- =====================================================================
+-- Нушики — подарунки від батьків (нушики нараховуються, коли дитина відкриє)
+-- Запустіть у SQL Editor. Повторний запуск безпечний.
+-- =====================================================================
+create table if not exists public.gifts (
+  id         uuid primary key default gen_random_uuid(),
+  family_id  uuid not null references public.families on delete cascade,
+  child_id   uuid not null references public.profiles on delete cascade,
+  from_id    uuid references public.profiles on delete set null,
+  amount     int  not null check (amount between 1 and 1000),
+  reason     text,
+  created_at timestamptz not null default now(),
+  opened_at  timestamptz,
+  ledger_id  uuid
+);
+create index if not exists gifts_child_idx on public.gifts (child_id, opened_at);
+alter table public.gifts enable row level security;
+drop policy if exists gifts_select on public.gifts;
+create policy gifts_select on public.gifts for select to authenticated using (family_id = public.my_family());
+grant select on public.gifts to authenticated;
+grant all on public.gifts to service_role;
+
+create or replace function public.send_gift(p_child uuid, p_amount int, p_reason text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_me profiles := public.require_parent(); v_id uuid;
+begin
+  if coalesce(p_amount, 0) <= 0 or p_amount > 1000 then raise exception 'Невірна кількість'; end if;
+  if not exists (select 1 from profiles where id = p_child and family_id = v_me.family_id and role = 'child') then
+    raise exception 'Дитину не знайдено';
+  end if;
+  insert into gifts (family_id, child_id, from_id, amount, reason)
+    values (v_me.family_id, p_child, v_me.id, p_amount, nullif(trim(p_reason), ''))
+    returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.open_gift(p_id uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_me profiles := public.require_child(); v_g gifts; v_from text; v_lid uuid;
+begin
+  select * into v_g from gifts where id = p_id and child_id = v_me.id for update;
+  if v_g.id is null then raise exception 'Подарунок не знайдено'; end if;
+  if v_g.opened_at is not null then return v_g.amount; end if;
+  select display_name into v_from from profiles where id = v_g.from_id;
+  insert into ledger (family_id, child_id, amount, kind, reason, ref_id, created_by)
+    values (v_g.family_id, v_me.id, v_g.amount, 'bonus',
+            '🎁 ' || coalesce(v_from, 'Подарунок') || ': ' || coalesce(v_g.reason, 'подарунок'), v_g.id, v_g.from_id)
+    returning id into v_lid;
+  update gifts set opened_at = now(), ledger_id = v_lid where id = p_id;
+  return v_g.amount;
+end $$;
+
+grant execute on function public.send_gift(uuid, int, text), public.open_gift(uuid) to authenticated;
+
+
+-- ===== avatar.sql =====
+-- =====================================================================
+-- Нушики — аватари (кожен редагує лише свій профіль)
+-- =====================================================================
+alter table public.profiles add column if not exists avatar jsonb;
+
+create or replace function public.update_my_profile(p_display_name text, p_emoji text, p_avatar jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Потрібно увійти'; end if;
+  if coalesce(trim(p_display_name), '') = '' or length(p_display_name) > 30 then raise exception 'Невірне ім’я'; end if;
+  if p_avatar is not null and (jsonb_typeof(p_avatar) <> 'object' or length(p_avatar::text) > 2000) then
+    raise exception 'Невірний аватар';
+  end if;
+  update profiles set display_name = trim(p_display_name),
+                      emoji = coalesce(nullif(left(p_emoji, 16), ''), emoji),
+                      avatar = p_avatar
+   where id = auth.uid();
+end $$;
+grant execute on function public.update_my_profile(text, text, jsonb) to authenticated;
+
+
+
+-- Академія Чарів: Дім (факультет) дитини
+alter table public.profiles add column if not exists house text
+  check (house in ('fox', 'goat', 'cat', 'unicorn'));
+
+create or replace function public.set_my_house(p_house text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Потрібно увійти'; end if;
+  if p_house not in ('fox', 'goat', 'cat', 'unicorn') then raise exception 'Невідомий Дім'; end if;
+  update profiles set house = p_house where id = auth.uid();
+end $$;
+grant execute on function public.set_my_house(text) to authenticated;
+

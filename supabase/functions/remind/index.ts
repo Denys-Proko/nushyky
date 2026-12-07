@@ -37,12 +37,19 @@ export function localNow(tz: string, d = new Date()) {
   return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24, wd: WD.indexOf(p.weekday) };
 }
 
+// понеділок тижня для дати "YYYY-MM-DD"
+function weekStart(date: string) {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
 function nush(n: number) {
   const a = Math.abs(n) % 100, b = a % 10;
-  if (a > 10 && a < 20) return "нушиків";
-  if (b === 1) return "нушик";
-  if (b >= 2 && b <= 4) return "нушики";
-  return "нушиків";
+  if (a > 10 && a < 20) return "балів";
+  if (b === 1) return "бал";
+  if (b >= 2 && b <= 4) return "бали";
+  return "балів";
 }
 function zadach(n: number) {
   const a = n % 100, b = n % 10;
@@ -66,14 +73,15 @@ Deno.serve(async () => {
 
       const [kids, tasks, comps] = await Promise.all([
         db.from("profiles").select("id, display_name").eq("family_id", f.id).eq("role", "child"),
-        db.from("tasks").select("id, title, emoji, points, days, child_id").eq("family_id", f.id).eq("active", true),
-        db.from("completions").select("task_id, child_id, status").eq("family_id", f.id).eq("for_date", now.date),
+        db.from("tasks").select("id, title, emoji, points, days, child_id, once_per_week, one_time").eq("family_id", f.id).eq("active", true),
+        db.from("completions").select("task_id, child_id, status, for_date").eq("family_id", f.id).gte("for_date", weekStart(now.date)),
       ]);
 
       for (const k of kids.data ?? []) {
         const todo = (tasks.data ?? [])
-          .filter((t) => (t.days ?? []).includes(now.wd) && (!t.child_id || t.child_id === k.id))
-          .filter((t) => !(comps.data ?? []).some((c) => c.task_id === t.id && c.child_id === k.id && c.status !== "rejected"));
+          .filter((t) => (t.one_time || (t.days ?? []).includes(now.wd)) && (!t.child_id || t.child_id === k.id))
+          .filter((t) => !(comps.data ?? []).some((c) => c.task_id === t.id && c.child_id === k.id && c.status !== "rejected"
+            && (c.for_date === now.date || t.once_per_week || t.one_time)));
         if (!todo.length) continue;
 
         // запис спершу: якщо вже є — нагадування сьогодні вже було

@@ -33,10 +33,10 @@ const json = (body: unknown, status = 200) =>
 
 function nush(n: number) {
   const a = Math.abs(n) % 100, b = a % 10;
-  if (a > 10 && a < 20) return "нушиків";
-  if (b === 1) return "нушик";
-  if (b >= 2 && b <= 4) return "нушики";
-  return "нушиків";
+  if (a > 10 && a < 20) return "балів";
+  if (b === 1) return "бал";
+  if (b >= 2 && b <= 4) return "бали";
+  return "балів";
 }
 const fmt = (n: number) => `${n} ${nush(n)}`;
 const money = (v: number | string) => `${Number(v).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} грн`;
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       if (event === "exchange") {
         if (x.child_id !== me.id) return json({ error: "forbidden" }, 403);
         to = await parents();
-        title = `💸 ${me.display_name} хоче обміняти нушики`;
+        title = `💸 ${me.display_name} хоче обміняти магічні бали`;
         body = `${fmt(x.points)} → ${money(x.uah)}`;
       } else {
         if (me.role !== "parent") return json({ error: "forbidden" }, 403);
@@ -93,8 +93,22 @@ Deno.serve(async (req) => {
       const { data: l } = await db.from("ledger").select("*").eq("id", id).single();
       if (!l || l.family_id !== fam || me.role !== "parent") return json({ error: "not found" }, 404);
       to = [l.child_id];
-      title = l.amount > 0 ? "🎉 Тобі бонус!" : "⚠️ Знято нушики";
+      title = l.amount > 0 ? `🎉 Бонус від ${me.emoji} ${me.display_name}!` : `⚠️ ${me.emoji} ${me.display_name}: знято бали`;
       body = `${l.amount > 0 ? "+" : "−"}${fmt(Math.abs(l.amount))}${l.reason ? ` · ${l.reason}` : ""}`;
+    } else if (event === "gift_sent" || event === "gift_opened") {
+      const { data: g } = await db.from("gifts").select("*").eq("id", id).single();
+      if (!g || g.family_id !== fam) return json({ error: "not found" }, 404);
+      if (event === "gift_sent") {
+        if (me.role !== "parent" || g.from_id !== me.id) return json({ error: "forbidden" }, 403);
+        to = [g.child_id];
+        title = `🎁 ${me.emoji} ${me.display_name} надсилає тобі подарунок!`;
+        body = `${g.reason ? `«${g.reason}» ` : ""}Відкрий, щоб дізнатися, скільки магічних балів усередині 🐱`;
+      } else {
+        if (g.child_id !== me.id) return json({ error: "forbidden" }, 403);
+        to = await parents();
+        title = `🎁 ${me.emoji} ${me.display_name}: подарунок відкрито!`;
+        body = `+${fmt(g.amount)}${g.reason ? ` · ${g.reason}` : ""}`;
+      }
     } else {
       return json({ error: "unknown event" }, 400);
     }
